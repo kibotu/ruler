@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The plugin targets JDK 17 again, so consumers no longer need to build with JDK 21.
+
 ## [4.1.0]
 
 ### Added

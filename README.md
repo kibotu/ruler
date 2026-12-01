@@ -121,7 +121,7 @@ tasks.configureEach {
 }
 ```
 
-Requires JDK 21+. Built and tested against Gradle 9.9.2 and Android Gradle Plugin 9.5.2.
+Requires JDK 17+. Built and tested against Gradle 9.9.2 and Android Gradle Plugin 9.5.2.
 
 > **Resolving the plugin.** The snippet above resolves from the Gradle Plugin Portal. To take
 > it from Maven Central instead, add `mavenCentral()` to `pluginManagement.repositories` in

@@ -25,7 +25,7 @@ plugins {
 }
 
 kotlin {
-    jvmToolchain(21)
+    jvmToolchain(17)
     compilerOptions {
         allWarningsAsErrors = true
     }
