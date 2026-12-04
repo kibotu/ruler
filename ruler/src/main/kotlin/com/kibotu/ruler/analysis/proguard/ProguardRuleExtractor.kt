@@ -37,6 +37,36 @@ class ProguardRuleExtractor {
             }
             .filterValues { it.isNotEmpty() }
 
+    /**
+     * The rules of the project modules, which are declared in their build files and never packaged.
+     * R8 names the file each rule came from, so a file that sits in a module's directory is that
+     * module's. The directory is the one above the `build` folder its classes were built in.
+     *
+     * @return Component names mapped to the rule files R8 applied from them.
+     */
+    internal fun projectRules(archives: List<RuleArchive>, radius: KeepRadius): Map<String, List<ProguardRuleFile>> {
+        val modules = archives
+            .filter { DependencyComponent.of(it.component).name.startsWith(":") }
+            .mapNotNull { archive -> moduleDirectory(archive.file)?.let { it to archive } }
+            .sortedByDescending { (directory, _) -> directory.length }
+        if (modules.isEmpty()) return emptyMap()
+
+        val files = radius.rules.filter { it.coordinate == null }.mapNotNull { it.file }.distinct().map(::File).filter(File::isFile)
+        return files.mapNotNull { file ->
+            val (directory, archive) = modules.firstOrNull { (directory, _) -> file.invariantSeparatorsPath.startsWith("$directory/") }
+                ?: return@mapNotNull null
+            val name = file.invariantSeparatorsPath.removePrefix("$directory/")
+            file.inputStream().use { ruleFile(it, name, consumerOrigin) }?.let { DependencyComponent.of(archive.component).name to (it to archive) }
+        }.groupBy({ it.first }, { it.second })
+            .mapValues { (_, files) ->
+                val namespace = commonPackage(files.map { it.second }.distinct().flatMap(::packagesOf))
+                files.map { analyzed(it.first, namespace) }.sortedByDescending { it.ruleCount }
+            }
+    }
+
+    private fun moduleDirectory(archive: File): String? =
+        BUILD_FOLDER.find(archive.invariantSeparatorsPath)?.let { archive.invariantSeparatorsPath.substring(0, it.range.first) }
+
     /** The `proguardFiles` the app declares. */
     fun appRules(files: List<File>): List<ProguardRuleFile> = files
         .filter(File::isFile)
@@ -83,6 +113,9 @@ class ProguardRuleExtractor {
 
     /** The package of every class an archive holds; for an AAR, those of its `classes.jar`. */
     private fun packagesOf(archive: RuleArchive): List<String> = when {
+        archive.file.isDirectory -> archive.file.walkTopDown().filter { it.extension == "class" }
+            .map { it.parentFile.relativeTo(archive.file).invariantSeparatorsPath.replace('/', '.') }
+            .filter { it.isNotEmpty() }.distinct().toList()
         archive.file.extension.equals("aar", ignoreCase = true) -> ZipFile(archive.file).use { aar ->
             aar.getEntry(CLASSES_JAR)?.let { classesJar ->
                 ZipInputStream(aar.getInputStream(classesJar)).use { packages(generateSequence { it.nextEntry }) }
@@ -162,6 +195,9 @@ class ProguardRuleExtractor {
         private const val CLASSES_JAR = "classes.jar"
         private const val DEFAULT_PROGUARD_FILES = "/default_proguard_files/"
         private val ALL = setOf("*", "**")
+
+        /** Where the output of a project module starts, whichever plugin built it. */
+        private val BUILD_FOLDER = Regex("/build/(intermediates|libs|classes|tmp|outputs)/")
 
         /** Consumer rule files inside an AAR. AGP merges the declared ones into `proguard.txt`. */
         private val CONSUMER_LOCATIONS: List<(ZipEntry) -> Boolean> = listOf(

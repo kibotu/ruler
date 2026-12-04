@@ -36,6 +36,11 @@ internal data class KeepRule(
 /** Reads [KeepRadius] from the analyzer page. The format is R8's own and undocumented, so any surprise is a null. */
 internal object KeepRadiusParser {
 
+    /** R8 writes it next to the mapping it produced. */
+    const val FILE_NAME = "configanalyzer.html"
+
+    fun nextTo(mapping: File): KeepRadius? = parse(mapping.resolveSibling(FILE_NAME))
+
     private const val OPEN = """<script id="keepradius-data" type="application/json">"""
     private const val CLOSE = "</script>"
     private val json = Json { ignoreUnknownKeys = true }

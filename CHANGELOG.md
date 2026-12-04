@@ -18,10 +18,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   R8 says so. Without the file, the name matching stays in charge.
 - With R8's keep radius, a keep rule R8 does not list is no longer counted: R8 reports every rule it
   applied, so the others were ignored, such as legacy rules next to targeted ones.
+- The rules of project modules. They are declared in build files and never packaged, so they were
+  invisible. R8 names the file each rule came from; a file in a module's directory is read as that
+  module's rules, with the same flags as a dependency's.
 - `proguardVerifiedByR8` in the JSON report, and a note in the ProGuard tab that says which of the
   two the numbers come from.
 
 ### Fixed
+
+- A change in R8's keep radius re-runs the analysis. `configanalyzer.html` is a declared input now;
+  it can change while `mapping.txt` does not, and a stale report was possible.
 
 - `-keepclasseswithmembers` with a member block no longer counts every class its pattern names as
   kept; R8 keeps only the ones that have those members.
