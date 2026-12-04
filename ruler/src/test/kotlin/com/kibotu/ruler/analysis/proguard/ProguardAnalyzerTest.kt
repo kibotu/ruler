@@ -300,6 +300,51 @@ class ProguardAnalyzerTest {
         assertThat(flags.map { it.line to it.scope }).containsExactly(2 to RuleScope.NO_MATCH)
     }
 
+    @Test
+    fun `R8 shows what a rule keeps that names cannot, and who else keeps it`() {
+        val core = "com.example:core:1.0"
+        val rules = mapOf(core to listOf(rule("-keep class * extends com.example.lib.Base")))
+        val radius = KeepRadius(
+            rules = listOf(
+                keepRule(1, "-keep class * extends com.example.lib.Base", core, setOf("com.example.lib.Foo", "com.example.lib.Bar")),
+                // AGP's own rule keeps Bar too, which the rule files never show.
+                keepRule(2, "-keep class com.example.lib.Bar", null, setOf("com.example.lib.Bar")),
+            ),
+            keepers = mapOf("com.example.lib.Foo" to setOf(1), "com.example.lib.Bar" to setOf(1, 2)),
+        )
+
+        val impact = analyzer.analyze(files, rules, null, emptyList(), radius).reach.getValue(":lib").affectedBy.single()
+
+        assertThat(impact.kept).isEqualTo(Pinned(2, 40))
+        assertThat(impact.onlyTheirs).isEqualTo(Pinned(1, 10))
+    }
+
+    @Test
+    fun `R8 names the rules that matched nothing`() {
+        val core = "com.example:core:1.0"
+        val rules = mapOf(
+            core to listOf(rule("-keep class com.gone.Used\n-keep class com.gone.Empty")),
+        )
+        val radius = KeepRadius(
+            rules = listOf(
+                keepRule(1, "-keep class com.gone.Empty", core, emptySet()),
+                keepRule(2, "-keep class com.gone.Used", core, setOf("com.example.lib.Foo")),
+            ),
+            keepers = mapOf("com.example.lib.Foo" to setOf(2)),
+        )
+
+        val analysis = analyzer.analyze(files, rules, null, emptyList(), radius)
+
+        assertThat(analysis.reach.getValue(":lib").othersKept).isEqualTo(Pinned(1, 10))
+        assertThat(analysis.rules.getValue(core).single().flags!!.map { it.directive })
+            .containsExactly("-keep class com.gone.Empty")
+    }
+
+    private fun keepRule(id: Int, text: String, coordinate: String?, classes: Set<String>) = KeepRule(
+        id = id, text = text, file = null, coordinate = coordinate, line = id,
+        constraints = setOf("DONT_SHRINK"), classes = classes, fields = 0, methods = 0,
+    )
+
     private fun cls(name: String, size: Long) = AppFile(name, FileType.CLASS, size, size)
 
     private fun rule(content: String) = ProguardRuleFile("Consumer rules", "proguard.txt", content, 1)
