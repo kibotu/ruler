@@ -12,4 +12,6 @@ data class AppReport(
     override val installSize: Long,
     val components: List<AppComponent>,
     val dynamicFeatures: List<DynamicFeature>,
+    /** Whether the ProGuard analysis rests on what R8 reports it kept, rather than on matching class names. */
+    val proguardVerifiedByR8: Boolean = false,
 ) : Measurable

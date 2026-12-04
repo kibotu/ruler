@@ -54,7 +54,7 @@ class ProguardRuleExtractorTest {
     }
 
     @Test
-    fun `reads consumer and targeted R8 rules of a jar`() {
+    fun `targeted R8 rules replace the legacy ones R8 would ignore`() {
         val jar = tempDir.resolve("lib.jar")
         ZipOutputStream(jar.outputStream()).use { output ->
             output.put("META-INF/proguard/consumer.pro", KEEP_ONE)
@@ -64,10 +64,17 @@ class ProguardRuleExtractorTest {
         val rules = ProguardRuleExtractor().parse(listOf(RuleArchive("com.example:lib:1.0", jar)))
             .values.single()
 
-        assertThat(rules.map { it.origin }).containsExactly(
-            "Consumer rules",
-            "Targeted R8 rules (r8-upto 8.0.0)",
-        )
+        assertThat(rules.map { it.origin }).containsExactly("Targeted R8 rules (r8-upto 8.0.0)")
+    }
+
+    @Test
+    fun `legacy rules stay when nothing is targeted`() {
+        val jar = tempDir.resolve("lib.jar")
+        ZipOutputStream(jar.outputStream()).use { it.put("META-INF/proguard/consumer.pro", KEEP_ONE) }
+
+        val rules = ProguardRuleExtractor().parse(listOf(RuleArchive("com.example:lib:1.0", jar))).values.single()
+
+        assertThat(rules.map { it.origin }).containsExactly("Consumer rules")
     }
 
     @Test
@@ -112,6 +119,28 @@ class ProguardRuleExtractorTest {
         val rules = ProguardRuleExtractor().parse(listOf(RuleArchive("com.example:lib:1.0", jar)))
 
         assertThat(rules).isEmpty()
+    }
+
+    @Test
+    fun `a project module owns the rule files R8 read from its directory`() {
+        val module = tempDir.resolve("lib").also { it.mkdirs() }
+        val classes = module.resolve("build/intermediates/runtime/classes.jar").also { it.parentFile.mkdirs() }
+        ZipOutputStream(classes.outputStream()).use { it.put("com/example/lib/Foo.class", "") }
+        val consumer = module.resolve("consumer-rules.pro").also { it.writeText("-keep class com.other.**") }
+        val elsewhere = tempDir.resolve("other.pro").also { it.writeText(KEEP_ONE) }
+        val radius = KeepRadius(
+            rules = listOf(consumer, elsewhere).mapIndexed { i, file ->
+                KeepRule(i, "-keep class x", file.path, null, 1, emptySet(), emptySet(), 0, 0)
+            },
+            keepers = emptyMap(),
+        )
+
+        val rules = ProguardRuleExtractor().projectRules(listOf(RuleArchive("project ':lib'", classes)), radius)
+
+        val file = rules.getValue(":lib").single()
+        assertThat(file.name).isEqualTo("consumer-rules.pro")
+        assertThat(file.namespace).isEqualTo("com.example.lib")
+        assertThat(file.flags!!.single().scope).isEqualTo(RuleScope.OUTSIDE_NAMESPACE)
     }
 
     @Test

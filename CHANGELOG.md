@@ -7,6 +7,58 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.3.0] - 2026-12-04
+
+### Changed
+
+- The top of the ProGuard tab leads with what matters for size and dependency control. Three cards:
+  install size pinned only by other components' rules (with its share of the app and an
+  external/internal split), dead rules, and how many internal and external components ship rules.
+  Three top-3 lists: external pinners, internal pinners with their teams, and what needs a look
+  (global switches first). The directive count is gone.
+- "Cross-dependency rules" is now "Who pins your code": a bar of the code R8 keeps by its own
+  component's rules, by other components' rules, and not by name; the ranking shows Internal and
+  owner badges and expands past eight rows; internal components are also ranked by owning team.
+- Dead rules are listed next to the global options, and the worst offenders come first.
+
+## [4.2.0] - 2026-12-04
+
+### Added
+
+- A reader for the `configanalyzer.html` that R8 writes next to `mapping.txt`: the rules it applied
+  with their file and line, what each one keeps, what it forbids (`DONT_SHRINK`, `DONT_OBFUSCATE`,
+  `DONT_OPTIMIZE`), and every rule that keeps a class.
+- The ProGuard analysis uses it when the file is there (AGP 9 with R8). Rules narrowed by `extends`,
+  `implements` or an annotation now count, "only theirs" respects the rules the rule files never
+  show (AGP's defaults and generated rules), and a keep rule is reported as matching nothing when
+  R8 says so. Without the file, the name matching stays in charge.
+- With R8's keep radius, a keep rule R8 does not list is no longer counted: R8 reports every rule it
+  applied, so the others were ignored, such as legacy rules next to targeted ones.
+- The rules of project modules. They are declared in build files and never packaged, so they were
+  invisible. R8 names the file each rule came from; a file in a module's directory is read as that
+  module's rules, with the same flags as a dependency's.
+- What a keep rule forbids R8 to do (`constraints` on a rule match in the JSON report), shown in the
+  tooltip of the rule in the ProGuard tab.
+- `proguardVerifiedByR8` in the JSON report, and a note in the ProGuard tab that says which of the
+  two the numbers come from.
+
+### Changed
+
+- CI and publish jobs time out instead of waiting for GitHub's 6 hour default.
+
+### Fixed
+
+- A change in R8's keep radius re-runs the analysis. `configanalyzer.html` is a declared input now;
+  it can change while `mapping.txt` does not, and a stale report was possible.
+
+- `-keepclasseswithmembers` with a member block no longer counts every class its pattern names as
+  kept; R8 keeps only the ones that have those members.
+- Negated patterns (`!com.a.Foo`) now exclude their classes instead of being ignored.
+- A keep rule that names a platform class (`sun.misc.Unsafe`, `android.net.http.**`) is no longer
+  reported as matching nothing: the platform is not in the app, so that proves nothing.
+- Targeted R8 rules replace an archive's legacy rules, as they do in R8, instead of being listed
+  alongside rules that are ignored.
+
 ## [4.1.0]
 
 ### Added
@@ -303,7 +355,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Extracted non-Gradle specific code to `ruler-common`.
 
-[Unreleased]: https://github.com/kibotu/ruler/compare/4.1.0...main
+[Unreleased]: https://github.com/kibotu/ruler/compare/4.3.0...main
+[4.3.0]: https://github.com/kibotu/ruler/compare/4.2.0...4.3.0
+[4.2.0]: https://github.com/kibotu/ruler/compare/4.1.0...4.2.0
 [4.1.0]: https://github.com/kibotu/ruler/compare/4.0.0...4.1.0
 [4.0.0]: https://github.com/kibotu/ruler/compare/3.3.2...4.0.0
 [3.3.2]: https://github.com/kibotu/ruler/compare/3.3.1...3.3.2

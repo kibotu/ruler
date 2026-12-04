@@ -4,6 +4,7 @@ import com.android.build.api.variant.ApplicationAndroidComponentsExtension
 import com.android.build.api.variant.ApplicationVariant
 import com.kibotu.ruler.analysis.AppInfo
 import com.kibotu.ruler.analysis.DeviceSpec
+import com.kibotu.ruler.analysis.proguard.KeepRadiusParser
 import com.kibotu.ruler.analysis.proguard.ProguardRuleExtractor
 import com.kibotu.ruler.analysis.verification.VerificationConfig
 import com.kibotu.ruler.report.HtmlReporter
@@ -57,6 +58,9 @@ class RulerPlugin : Plugin<Project> {
 
                     task.bundleFile.set(project.getBundleFile(variant))
                     task.mappingFile.set(project.getMappingFile(variant))
+                    task.keepRadiusFile.from(
+                        project.getMappingFile(variant).map { listOf(it.asFile.resolveSibling(KeepRadiusParser.FILE_NAME)) }.orElse(emptyList()),
+                    )
                     task.resourceMappingFile.set(project.getResourceMappingFile(variant))
 
                     task.ownershipFile.set(ruler.ownershipFile)

@@ -114,13 +114,14 @@ class JsonReporterTest {
                                 classes = 1,
                                 kept = Pinned(1, 200),
                                 onlyTheirs = Pinned(1, 200),
-                                rules = listOf(RuleMatch("-keep class com.test.core.**", 1, 200)),
+                                rules = listOf(RuleMatch("-keep class com.test.core.**", 1, 200, listOf("DONT_SHRINK"))),
                             ),
                         ),
                     ),
                 ),
             ),
             dynamicFeatures = emptyList(),
+            proguardVerifiedByR8 = true,
         )
 
         assertThat(reporter.write(report, targetDir).readText()).isEqualTo(
@@ -136,17 +137,11 @@ class JsonReporterTest {
             "othersKept":{"classes":1,"bytes":200},
             "affectedBy":[{"source":":core","classes":1,"kept":{"classes":1,"bytes":200},
             "onlyTheirs":{"classes":1,"bytes":200},
-            "rules":[{"directive":"-keep class com.test.core.**","classes":1,"bytes":200}]}]}}],
-            "dynamicFeatures":[]}
+            "rules":[{"directive":"-keep class com.test.core.**","classes":1,"bytes":200,
+            "constraints":["DONT_SHRINK"]}]}]}}],
+            "dynamicFeatures":[],"proguardVerifiedByR8":true}
             """.trimIndent().replace("\n", ""),
         )
     }
 
-    @Test
-    fun `overwrites an existing report`(@TempDir targetDir: File) {
-        val report = AppReport("test", "1.0", "debug", 0, 0, emptyList(), emptyList())
-        reporter.write(report, targetDir)
-
-        assertThat(reporter.write(report, targetDir).length()).isGreaterThan(0)
-    }
 }

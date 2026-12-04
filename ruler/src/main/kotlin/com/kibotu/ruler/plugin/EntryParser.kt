@@ -6,6 +6,7 @@ import com.kibotu.ruler.analysis.dependency.DependencyParser
 import com.kibotu.ruler.analysis.proguard.RuleArchive
 import org.gradle.api.Transformer
 import org.gradle.api.artifacts.Configuration
+import org.gradle.api.artifacts.component.ProjectComponentIdentifier
 import org.gradle.api.artifacts.result.ResolvedArtifactResult
 import org.gradle.api.attributes.Attribute
 import org.gradle.api.provider.Provider
@@ -28,18 +29,29 @@ class EntryParser {
 
     /**
      * @return The AAR and JAR archives of every runtime dependency, untransformed, since the
-     *  bundled ProGuard rules never survive AGP's artifact transformations.
+     *  bundled ProGuard rules never survive AGP's artifact transformations. A project module has
+     *  no archive: it is listed by its classes, which say where it lives.
      */
-    fun ruleArchives(configuration: Configuration): Provider<List<RuleArchive>> =
-        configuration.incoming
+    fun ruleArchives(configuration: Configuration): Provider<List<RuleArchive>> {
+        val archives = configuration.incoming
             .artifactView { view -> view.isLenient = true }
             .artifacts
             .resolvedArtifacts
-            .map { artifacts ->
-                artifacts.map { artifact ->
-                    RuleArchive(artifact.id.componentIdentifier.displayName, artifact.file)
-                }
+            .map(::ruleArchives)
+        val modules = configuration.incoming
+            .artifactView { view ->
+                view.attributes { it.attribute(Attribute.of("artifactType", String::class.java), "android-classes") }
+                view.componentFilter { it is ProjectComponentIdentifier }
+                view.isLenient = true
             }
+            .artifacts
+            .resolvedArtifacts
+            .map(::ruleArchives)
+        return archives.zip(modules) { a, b -> (a + b).distinctBy { it.component to it.file } }
+    }
+
+    private fun ruleArchives(artifacts: Collection<ResolvedArtifactResult>) =
+        artifacts.map { RuleArchive(it.id.componentIdentifier.displayName, it.file) }
 
     private fun parse(configuration: Configuration, artifactType: String, holdsCode: Boolean) =
         configuration.incoming

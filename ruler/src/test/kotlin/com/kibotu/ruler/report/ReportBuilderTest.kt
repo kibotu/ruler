@@ -12,6 +12,8 @@ import com.kibotu.ruler.model.ProguardRuleFile
 import com.kibotu.ruler.model.ResourceType
 import com.kibotu.ruler.model.RuleScope
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+import java.io.File
 
 class ReportBuilderTest {
     private val builder = ReportBuilder()
@@ -261,6 +263,37 @@ class ReportBuilderTest {
         assertThat(reach.affectedBy.single().source).isEqualTo(":lib")
         assertThat(reach.othersKept.bytes).isEqualTo(60L)
     }
+
+    @Test
+    fun `R8's keep radius shows what names cannot, and the report says so`(@TempDir dir: File) {
+        val components = mapOf(
+            DependencyComponent(":lib", ComponentType.INTERNAL) to listOf(AppFile("com.example.lib.Api", FileType.CLASS, 10, 20)),
+            DependencyComponent("com.example:core:1.0", ComponentType.EXTERNAL) to listOf(AppFile("com.example.core.Internal", FileType.CLASS, 30, 60)),
+        )
+        // Narrowed by `extends`, so only R8 knows which classes it kept.
+        val rules = mapOf(
+            ":lib" to listOf(ProguardRuleFile("Consumer rules", "proguard.txt", "-keep class * extends com.example.core.Base", ruleCount = 1)),
+        )
+        val page = dir.resolve("configanalyzer.html").apply { writeText(R8_PAGE) }
+
+        val byName = builder.build(appInfo, components, emptyMap(), null, omitFileBreakdown = false, proguardRules = rules)
+        val byR8 = builder.build(appInfo, components, emptyMap(), null, omitFileBreakdown = false, proguardRules = rules, keepRadiusFile = page)
+
+        assertThat(byName.proguardVerifiedByR8).isFalse()
+        assertThat(byName.components.find { it.name == "com.example:core:1.0" }!!.proguardReach).isNull()
+        assertThat(byR8.proguardVerifiedByR8).isTrue()
+        assertThat(byR8.components.find { it.name == "com.example:core:1.0" }!!.proguardReach!!.othersKept.bytes).isEqualTo(60L)
+    }
 }
 
 private const val KEEP = "-keep class com.example.** { *; }\n"
+
+private val R8_PAGE = """
+    <script id="keepradius-data" type="application/json">
+    {"typeReferenceTable": [{"id": 1, "javaDescriptor": "Lcom/example/core/Internal;"}],
+     "keptClassInfoTable": [{"id": 1, "classReferenceId": 1, "keptBy": [1]}],
+     "keepConstraintsTable": [{"id": 1, "constraints": ["DONT_SHRINK"]}],
+     "keepRuleKeepRadiusTable": [{"id": 1, "source": "-keep class * extends com.example.core.Base {\n}", "constraintsId": 1,
+       "origin": {"fileOriginId": 0, "lineNumber": 1}, "keepRadius": {"classKeepRadius": [1]}}]}
+    </script>
+""".trimIndent()

@@ -10,6 +10,7 @@ import com.kibotu.ruler.model.AppReport
 import com.kibotu.ruler.model.DynamicFeature
 import com.kibotu.ruler.model.Measurable
 import com.kibotu.ruler.model.ProguardRuleFile
+import java.io.File
 
 /** Builds an [AppReport] from raw component and feature data. */
 class ReportBuilder {
@@ -24,6 +25,7 @@ class ReportBuilder {
         omitFileBreakdown: Boolean,
         appProjectPath: String? = null,
         proguardRules: Map<String, List<ProguardRuleFile>> = emptyMap(),
+        keepRadiusFile: File? = null,
     ): AppReport {
         val allFiles = components.values.flatten()
         val proguard = ProguardAnalyzer().analyze(
@@ -31,6 +33,7 @@ class ReportBuilder {
             rules = proguardRules,
             app = appProjectPath,
             features = features.values.flatten(),
+            keepRadiusFile = keepRadiusFile,
         )
         return AppReport(
             name = appInfo.applicationId,
@@ -61,6 +64,7 @@ class ReportBuilder {
                     proguardReach = proguard.reach[component.name],
                 )
             }.sortedWith(largestFirst),
+            proguardVerifiedByR8 = proguard.verified,
             dynamicFeatures = features.map { (feature, files) ->
                 val declaredOwners = ownershipInfo?.owners(feature)
                 val (owner, additionalOwners) = splitOwners(declaredOwners)
