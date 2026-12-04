@@ -261,7 +261,10 @@ merged consumer `proguard.txt` of an AAR, `META-INF/proguard/*` of a JAR, and th
 You get two views:
 
  * **Breakdown.** Each card has a collapsible "ProGuard Rules" section below its size bars.
- * **ProGuard tab.** One card per component, most worrying first, with the rule files and:
+ * **ProGuard tab.** It opens with the install size that only other components' rules keep, as
+   a share of the app, and top-3 lists of the external and internal components pinning the most
+   (internal ones with their owning team) and of what needs a look. Then one card per component,
+   most worrying first, with the rule files and:
    * **Outside namespace.** R8 applies a consumer rule to the whole app, so a library that
      keeps `com.mycompany.**` from `com.mycompany.lib` is changing code it doesn't own. A
      library's namespace is the package prefix of its own classes, and rules that name
