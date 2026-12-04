@@ -16,8 +16,10 @@ internal data class ClassRule(
     val pins: Boolean,
     /** Whether it applies to every matching class, rather than only the ones that have the listed members. */
     val wholeClass: Boolean,
-    /** The class name patterns, with `/` written as `.` and negated patterns dropped. */
+    /** The class name patterns, with `/` written as `.`. Negated patterns are in [excluded]. */
     val patterns: List<String>,
+    /** The negated patterns (`!com.a.Foo`), without the `!`: classes they match are never matched. */
+    val excluded: List<String> = emptyList(),
     /** Narrowed by `extends`, `implements` or an annotation, which name matching cannot resolve. */
     val constrained: Boolean,
     /** Only applies when the `-if` before it holds. */
@@ -34,7 +36,6 @@ internal object RuleParser {
         "-keep", "-keepclassmembers", "-keepclasseswithmembers",
         "-keepnames", "-keepclassmembernames", "-keepclasseswithmembernames",
     )
-    private val PINS = setOf("-keep", "-keepclasseswithmembers")
     private val WHOLE_CLASS = setOf("-keep", "-keepnames")
     private val REWRITE = setOf("-assumenosideeffects", "-assumevalues")
     private val CLASS_KEYWORDS = setOf("class", "interface", "enum", "@interface")
@@ -74,15 +75,19 @@ internal object RuleParser {
         val hierarchy = spec.indexOfFirst { it in HIERARCHY }
         val names = (if (hierarchy < 0) spec else spec.take(hierarchy)).joinToString(" ")
 
-        val patterns = names.split(',').map { it.trim().replace('/', '.') }
-            .filter { it.isNotEmpty() && !it.startsWith("!") }
+        val (negated, patterns) = names.split(',').map { it.trim().replace('/', '.') }
+            .filter { it.isNotEmpty() }
+            .partition { it.startsWith("!") }
         if (patterns.isEmpty()) return null
+        // `-keepclasseswithmembers` keeps a class only if it has the listed members, which names cannot show.
+        val hasMembers = directive.substringAfter('{', "").substringBeforeLast('}').isNotBlank()
         return ClassRule(
             line = line,
             directive = head,
-            pins = name in PINS && "allowshrinking" !in options,
+            pins = (name == "-keep" || (name == "-keepclasseswithmembers" && !hasMembers)) && "allowshrinking" !in options,
             wholeClass = name in WHOLE_CLASS,
             patterns = patterns,
+            excluded = negated.map { it.removePrefix("!") },
             constrained = annotated || hierarchy >= 0,
             conditional = conditional,
         )

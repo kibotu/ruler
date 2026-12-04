@@ -40,10 +40,12 @@ class ProguardAnalyzer {
         val text: String,
         val pins: Boolean,
         val patterns: List<Pattern>,
+        val excluded: List<Regex>,
         /** Whether matching no class proves the directive does nothing in this app. */
         val canBeDead: Boolean,
     ) {
-        fun matches(name: String) = patterns.any { name.startsWith(it.prefix) && it.regex.matches(name) }
+        fun matches(name: String) =
+            patterns.any { name.startsWith(it.prefix) && it.regex.matches(name) } && excluded.none { it.matches(name) }
     }
 
     /** The classes one directive matched in one component. */
@@ -100,7 +102,10 @@ class ProguardAnalyzer {
                         text = rule.directive.take(MAX_DIRECTIVE),
                         pins = rule.pins,
                         patterns = it,
-                        canBeDead = rule.pins && !rule.conditional && it.size == rule.patterns.size,
+                        excluded = rule.excluded.map(RuleParser::regexOf),
+                        // Classes of the platform are not in the app, so a rule naming them proves nothing.
+                        canBeDead = rule.pins && !rule.conditional && it.size == rule.patterns.size &&
+                            it.none { pattern -> isPlatform(pattern.prefix) },
                     )
                 }
             }
@@ -181,7 +186,20 @@ class ProguardAnalyzer {
         }
     }
 
+    private fun isPlatform(prefix: String) = PLATFORM.any(prefix::startsWith) && LIBRARIES.none(prefix::startsWith)
+
     private fun List<Match>.kept(): Set<AppFile> = flatMap(Match::kept).toSet()
 
     private fun Set<AppFile>.pinned() = Pinned(size, sumOf(AppFile::installSize))
+
+    private companion object {
+        /** Packages of the runtime, which ships on the device and never in the app. */
+        val PLATFORM = listOf(
+            "android.", "java.", "javax.", "dalvik.", "libcore.", "sun.", "com.android.internal.",
+            "org.apache.http.", "org.json.", "org.w3c.", "org.xml.", "org.xmlpull.", "org.ietf.",
+        )
+
+        /** Libraries that live under a platform-looking package. */
+        val LIBRARIES = listOf("android.support.", "android.arch.", "android.databinding.", "android.car.")
+    }
 }

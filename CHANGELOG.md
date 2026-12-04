@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `-keepclasseswithmembers` with a member block no longer counts every class its pattern names as
+  kept; R8 keeps only the ones that have those members.
+- Negated patterns (`!com.a.Foo`) now exclude their classes instead of being ignored.
+- A keep rule that names a platform class (`sun.misc.Unsafe`, `android.net.http.**`) is no longer
+  reported as matching nothing: the platform is not in the app, so that proves nothing.
+- Targeted R8 rules replace an archive's legacy rules, as they do in R8, instead of being listed
+  alongside rules that are ignored.
+
 ## [4.1.0]
 
 ### Added
