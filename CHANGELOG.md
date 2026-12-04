@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Each card on the ProGuard tab opens with what its rules cost, in plain words: "Its 3 directives keep
+  no class, so they add no size to the app. Other components' rules keep 875 KB (10%) of it, most of it
+  pauschalreisenkb (841 KB alone)." The card header shows what its own rules keep and what only other
+  components' rules keep of it, next to the directive count, so a directive count is never a bare number.
+
 ## [4.4.0] - 2026-12-04
 
 ### Added
