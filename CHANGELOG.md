@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.4.0] - 2026-12-04
+
 ### Added
 
 - Rules that do nothing, or nothing new, are highlighted in the rule file's full text, colour coded:
@@ -367,7 +369,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Extracted non-Gradle specific code to `ruler-common`.
 
-[Unreleased]: https://github.com/kibotu/ruler/compare/4.3.0...main
+[Unreleased]: https://github.com/kibotu/ruler/compare/4.4.0...main
+[4.4.0]: https://github.com/kibotu/ruler/compare/4.3.0...4.4.0
 [4.3.0]: https://github.com/kibotu/ruler/compare/4.2.0...4.3.0
 [4.2.0]: https://github.com/kibotu/ruler/compare/4.1.0...4.2.0
 [4.1.0]: https://github.com/kibotu/ruler/compare/4.0.0...4.1.0

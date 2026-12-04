@@ -278,6 +278,9 @@ You get two views:
      size and names the rules and the components they reach.
    * **Keep reach.** How much of a component, by install size, is pinned by its own rules
      and how much only by other libraries' rules, plus a list of who affects it.
+   * **Dead and covered.** In the rule text, purple lines match nothing in the app (with R8's
+     `configanalyzer.html`, any rule R8 reports as empty); blue lines match, but other rules
+     already do all of it, and the tooltip names who. Check other variants before deleting.
    * **Global options.** `-dontobfuscate`, `-dontoptimize`, and friends, attributed to the
      library that sets them.
 
