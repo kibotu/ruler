@@ -90,4 +90,6 @@ data class RuleMatch(
     val classes: Int,
     /** Install size of the classes it keeps. Zero for a directive that keeps none. */
     val bytes: Long,
+    /** What R8 may not do to the classes: `DONT_SHRINK`, `DONT_OBFUSCATE`, `DONT_OPTIMIZE`. Only known from R8's keep radius. */
+    val constraints: List<String>? = null,
 )

@@ -21,6 +21,27 @@ header p{opacity:.9;font-size:14px}
 .summary-card h3{font-size:14px;color:#666;margin-bottom:10px;text-transform:uppercase;letter-spacing:.5px}
 .summary-card .value{font-size:28px;font-weight:bold;color:#333}
 .summary-card .label{font-size:11px;color:#999;margin-top:5px}
+#proguardSummary{grid-template-columns:repeat(auto-fit,minmax(220px,1fr));border-bottom:0;padding-bottom:20px}
+.pg-tops{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px;padding:0 30px 30px;background:#f8f9fa;border-bottom:1px solid #e0e0e0}
+.pg-top{background:#fff;padding:20px;border-radius:8px;box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.pg-top h3{font-size:14px;color:#666;margin-bottom:6px;text-transform:uppercase;letter-spacing:.5px}
+.pg-top .hint{font-size:11px;color:#999;margin-bottom:6px}
+.pg-top .none{font-size:13px;color:#2e7d32;padding:10px 0}
+.top-row{padding:8px 0;border-top:1px solid #eee;font-size:13px}
+.top-row:first-of-type{border-top:0}
+.top-line{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.top-name{display:flex;align-items:center;gap:6px;min-width:0}
+.top-name .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;color:#2d3748}
+.top-line>span:last-child{white-space:nowrap;color:#666}
+.top-more{font-size:11px;color:#666;margin-top:6px}
+.summary-card.ok{border-left:4px solid #2e7d32}
+.summary-card.warn{border-left:4px solid #f39c12}
+.summary-card.bad{border-left:4px solid #c62828}
+.summary-card .value.name{font-size:18px;line-height:28px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.summary-card .sub{font-size:12px;color:#666;margin-top:8px;font-weight:600}
+.impact-toggle{background:none;border:0;color:#063773;font-size:12px;font-weight:600;cursor:pointer;padding:6px 0 0}
+.impact-toggle:hover{text-decoration:underline}
+.pg-sub{margin-top:26px}
 .summary-card .internal-info{font-size:12px;color:#9b59b6;margin-top:8px;font-weight:600}
 .controls{padding:20px 30px;background:#fff;border-bottom:1px solid #e0e0e0;display:flex;gap:15px;flex-wrap:wrap;align-items:center}
 .controls input{padding:10px 15px;border:1px solid #ddd;border-radius:4px;font-size:14px;flex:1;min-width:200px}
@@ -176,7 +197,7 @@ select{padding:10px 15px;border:1px solid #ddd;border-radius:4px;font-size:14px;
 .reach-legend .none{background:#e8eaf0}
 .impact-row{margin-top:12px;font-size:13px}
 .impact-head{display:flex;justify-content:space-between;gap:12px;color:#2d3748;font-weight:600}
-.impact-head span:last-child{color:#666;font-weight:400;white-space:nowrap}
+.impact-head>span:last-child{color:#666;font-weight:400;white-space:nowrap}
 .impact-track{display:flex;height:6px;border-radius:3px;overflow:hidden;background:#e8eaf0;margin:5px 0}
 .impact-only{height:100%;background:#d35400}
 .impact-fill{height:100%;background:#f5b041}
@@ -300,6 +321,7 @@ select{padding:10px 15px;border:1px solid #ddd;border-radius:4px;font-size:14px;
 
   <div id="proguard" class="tab-content">
     <div class="summary" id="proguardSummary"></div>
+    <div class="pg-tops" id="proguardTops"></div>
     <div class="controls">
       <div class="filter-chips" id="proguardFilters">
         <div class="filter-chip active" data-filter="internal">Internal</div>
@@ -307,9 +329,12 @@ select{padding:10px 15px;border:1px solid #ddd;border-radius:4px;font-size:14px;
       </div>
     </div>
     <div class="section-block alt">
-      <h2 class="section-title">🔗 Cross-dependency rules</h2>
-      <p class="section-subtitle">Components whose rules keep code another component owns, ranked by what their rules alone keep. That code counts towards the component that owns it, so this is where it gets its name back.</p>
+      <h2 class="section-title">🔗 Who pins your code</h2>
+      <p class="section-subtitle">Rules keep code from R8, and that code counts towards the component that owns it, not the one that asked. Ranked by what a component's rules alone keep, so it is also the most dropping them could save.</p>
+      <div id="proguardAnatomy"></div>
+      <div class="reach-title pg-sub">Components whose rules keep other components’ code</div>
       <div id="proguardCross"></div>
+      <div id="proguardTeams"></div>
     </div>
     <div class="section-block">
       <h2 class="section-title">📦 Rules by component</h2>
@@ -317,8 +342,8 @@ select{padding:10px 15px;border:1px solid #ddd;border-radius:4px;font-size:14px;
       <div id="proguardComponents"></div>
     </div>
     <div class="section-block alt">
-      <h2 class="section-title">🚩 Global options and broad keeps</h2>
-      <p class="section-subtitle">Rules that do not just affect the component that ships them, but the whole app's R8 build. Library authors are asked not to use these.</p>
+      <h2 class="section-title">🚩 Global options, broad keeps and dead rules</h2>
+      <p class="section-subtitle">Switches that turn shrinking, obfuscation or optimization off for the whole app come first. Library authors are asked not to ship these. Dead rules match no class in this build, so they are cleanup, not risk.</p>
       <div id="proguardFlags"></div>
     </div>
     <div class="section-block">
@@ -1170,16 +1195,16 @@ function culpritsOf(targets){
   targets.forEach(function(c){
     if(!c.proguardReach)return;
     c.proguardReach.affectedBy.forEach(function(i){
-      var e=byName[i.source]||(byName[i.source]={name:i.source,kept:0,only:0,targets:0,rules:{}});
+      var e=byName[i.source]||(byName[i.source]={name:i.source,kept:0,only:0,targets:0,rules:{},constraints:{}});
       e.kept+=i.kept.bytes;
       e.only+=i.onlyTheirs.bytes;
       e.targets++;
-      i.rules.forEach(function(r){e.rules[r.directive]=(e.rules[r.directive]||0)+r.bytes;});
+      i.rules.forEach(function(r){e.rules[r.directive]=(e.rules[r.directive]||0)+r.bytes;e.constraints[r.directive]=r.constraints;});
     });
   });
   return Object.keys(byName).map(function(name){
     var e=byName[name];
-    e.rules=Object.keys(e.rules).map(function(d){return {directive:d,bytes:e.rules[d]};})
+    e.rules=Object.keys(e.rules).map(function(d){return {directive:d,bytes:e.rules[d],constraints:e.constraints[d]};})
       .sort(function(a,b){return b.bytes-a.bytes;});
     return e;
   }).sort(function(a,b){return b.only-a.only||b.kept-a.kept;});
@@ -1209,7 +1234,24 @@ function affectedBytes(c){
   return c.proguardReach?c.proguardReach.othersKept.bytes:0;
 }
 
-var MAX_CULPRITS=5;
+var MAX_CULPRITS=8;
+var crossExpanded=false;
+var compByName={};
+var OFF_SWITCHES=['-dontshrink','-dontobfuscate','-dontoptimize'];
+function offSwitchesOf(c){
+  return flagsOf(c.proguardRules||[]).filter(function(f){return OFF_SWITCHES.indexOf(f.label)!==-1;});
+}
+function sourceIsInternal(name){var c=compByName[name];return !!c&&isInternal(c);}
+function shareText(n,of){
+  var p=of?n/of*100:0;
+  return (p>0&&p<0.1?'<0.1':p.toFixed(p<10?1:0))+'%';
+}
+// Who to talk to about a component: its owners, and whether it is ours.
+function sourceBadges(name){
+  var c=compByName[name];
+  if(!c)return '';
+  return (isInternal(c)?' <span class="internal-badge">Internal</span>':'')+' '+renderOwnerBadges(c);
+}
 var MAX_RULES=3;
 // What each component's rules keep across the whole app, by name, whatever the filters show.
 var culpritCost={};
@@ -1218,31 +1260,42 @@ function renderProguardTab(){
   var withRules=report.components.filter(hasProguardRules);
   culpritCost={};
   culpritsOf(report.components).forEach(function(e){culpritCost[e.name]=e;});
-  var cross=withRules.reduce(function(s,c){return s+crossRules(c);},0);
+  var all=culpritsOf(report.components);
+  compByName={};
+  report.components.forEach(function(c){compByName[c.name]=c;});
   var dead=withRules.reduce(function(s,c){return s+deadRules(c);},0);
-  var keptByOthers=report.components.reduce(function(s,c){return s+affectedBytes(c);},0);
-  var directives=withRules.reduce(function(s,c){return s+directivesOf(c);},0);
-  var flagged=withRules.filter(function(c){return flagsOf(c.proguardRules).length;});
+  var deadComps=withRules.filter(function(c){return deadRules(c)>0;}).length;
+  var issues=withRules.filter(function(c){return flagsOf(c.proguardRules).length||deadRules(c);});
+  var reclaim=all.reduce(function(s,e){return s+e.only;},0);
+  var reclaimInt=all.filter(function(e){return sourceIsInternal(e.name);}).reduce(function(s,e){return s+e.only;},0);
+  var internal=report.components.filter(isInternal);
+  var internalWith=withRules.filter(isInternal).length;
+  var card=function(cls,title,value,label,sub,valueCls,tip){
+    return '<div class="summary-card '+cls+'"'+(tip?' title="'+esc(tip)+'"':'')+'><h3>'+title+'</h3><div class="value'+(valueCls?' '+valueCls:'')+'">'+value+'</div>'+
+      '<div class="label">'+label+'</div>'+(sub?'<div class="sub">'+sub+'</div>':'')+'</div>';
+  };
+  renderTops(all,issues);
   document.getElementById('proguardSummary').innerHTML=
-    '<div class="summary-card"><h3>Components with rules</h3><div class="value">'+withRules.length+'</div>'+
-    '<div class="label">of '+report.components.length+' components</div></div>'+
-    '<div class="summary-card"><h3>Directives</h3><div class="value">'+directives+'</div>'+
-    '<div class="label">total -rules</div></div>'+
-    '<div class="summary-card"><h3>Kept by others</h3><div class="value">'+formatBytes(keptByOthers)+'</div>'+
-    '<div class="label">install size only other components\u2019 rules keep, at most</div></div>'+
-    '<div class="summary-card"><h3>Cross-dependency</h3><div class="value">'+cross+'</div>'+
-    '<div class="label">rules acting on classes another component owns</div></div>'+
-    '<div class="summary-card"><h3>Dead</h3><div class="value">'+dead+'</div>'+
-    '<div class="label">keep rules matching no class of this app</div></div>'+
-    '<div class="summary-card"><h3>Flagged</h3><div class="value">'+flagged.length+'</div>'+
-    '<div class="label">ship global options or broad keeps</div></div>';
+    card(reclaim?'warn':'ok','Pinned by other components',formatBytes(reclaim),
+      reclaim?shareText(reclaim,report.installSize)+' of install size that R8 keeps only because of another component\u2019s rules'+
+        (report.proguardVerifiedByR8?', by R8\u2019s account':', at most')
+        :'Nothing is kept only because of another component\u2019s rules',
+      reclaim?'External '+formatBytes(reclaim-reclaimInt)+' \u00b7 Internal '+formatBytes(reclaimInt):'')+
+    card(dead?'warn':'ok','Dead rules',dead,
+      dead?'keep rules that match no class in this build':'Every keep rule matches something',
+      dead?'in '+deadComps+' '+plural(deadComps,'component'):'')+
+    card('','Ship rules',withRules.length,'of '+report.components.length+' components',
+      internal.length?'Internal '+internalWith+' of '+internal.length+' \u00b7 External '+(withRules.length-internalWith)+' of '+(report.components.length-internal.length):'');
 
   var shown=report.components.filter(function(c){
     return (isInternal(c)&&proguardFilters.internal)||(!isInternal(c)&&proguardFilters.external);
   });
   // Filtered by the component the rules reach: the library doing the keeping is usually external
   // while the code it keeps is internal, and that pairing is what the chips are about.
-  renderCrossPanel(culpritsOf(shown));
+  var culprits=culpritsOf(shown);
+  renderAnatomy(shown);
+  renderCrossPanel(culprits);
+  renderTeamsPanel(culprits);
 
   var comps=shown.filter(hasProguardStory);
   // Most worrying first: what a component's own rules cost others, then rules leaving their
@@ -1254,8 +1307,71 @@ function renderProguardTab(){
   document.getElementById('proguardComponents').innerHTML=comps.length?
     comps.map(renderRuleCard).join(''):'<div class="no-results">No components bundle rules</div>';
 
-  renderProguardFlags(flagged);
+  renderProguardFlags(issues);
   renderProguardExplainer();
+}
+
+// How much of the code R8 is told to keep, and whose rules say so. Components with no rules still
+// count as code, so the bar reads as a share of everything the report can see by class.
+function renderAnatomy(comps){
+  var el=document.getElementById('proguardAnatomy');
+  var sum=function(f){return comps.reduce(function(s,c){return s+(c.proguardReach?f(c.proguardReach):0);},0);};
+  var total=sum(function(r){return r.bytes;});
+  if(!total){el.innerHTML='';return;}
+  var own=sum(function(r){return r.ownKept.bytes;});
+  var others=sum(function(r){return r.othersKept.bytes;});
+  var pct=function(n){return n/total*100;};
+  el.innerHTML='<div class="reach-bar" title="Install size of the classes, by the rules that keep them">'+
+    '<div class="reach-own" style="width:'+pct(own)+'%"></div>'+
+    '<div class="reach-others" style="width:'+pct(others)+'%"></div></div>'+
+    '<div class="reach-legend">'+
+    '<span><i class="reach-own"></i>Kept by its own component\u2019s rules '+formatBytes(own)+' ('+shareText(own,total)+')</span>'+
+    '<span><i class="reach-others"></i>Kept by other components\u2019 rules '+formatBytes(others)+' ('+shareText(others,total)+')</span>'+
+    '<span><i class="none"></i>Not kept by name '+formatBytes(total-own-others)+' ('+shareText(total-own-others,total)+')</span></div>';
+}
+
+// Three short lists the numbers above point at. Pinners are split by who can act: an external
+// library is upgraded, replaced or has its rules ignored, an internal one has a team to ask.
+var TOP_N=3;
+function topRow(name,value,share,badges,below,color){
+  return '<div class="top-row"><div class="top-line"><span class="top-name"><span class="nm" title="'+esc(name)+'">'+esc(name)+'</span>'+(badges||'')+'</span><span>'+value+'</span></div>'+
+    (share!=null?'<div class="impact-track"><div class="impact-only" style="width:'+share+'%;'+(color?'background:'+color:'')+'"></div></div>':'')+
+    (below||'')+'</div>';
+}
+function topPanel(title,hint,rows,total,empty){
+  return '<div class="pg-top"><h3>'+title+'</h3><div class="hint">'+hint+'</div>'+
+    (rows.length?rows.slice(0,TOP_N).join('')+(total>TOP_N?'<div class="top-more">+'+(total-TOP_N)+' more below</div>':'')
+      :'<div class="none">'+empty+'</div>')+'</div>';
+}
+function renderTops(all,issues){
+  var pinners=all.filter(function(e){return e.only>0;});
+  var pinnerPanel=function(title,hint,internal,empty){
+    var list=pinners.filter(function(e){return sourceIsInternal(e.name)===internal;});
+    var top=list.length?list[0].only:0;
+    return topPanel(title,hint,list.map(function(e){
+      return topRow(e.name,formatBytes(e.only),e.only/top*100,internal?sourceBadges(e.name):'');
+    }),list.length,empty);
+  };
+  var sorted=sortIssues(issues);
+  document.getElementById('proguardTops').innerHTML=
+    pinnerPanel('Top external pinners','Install size only their rules keep. Upgrade, replace or ignore the rules.',false,'No external library pins code of another component.')+
+    pinnerPanel('Top internal pinners','Install size only their rules keep. One for the owning team.',true,'No internal component pins code of another component.')+
+    topPanel('Needs a look','Global switches first, then broad keeps and dead rules.',sorted.map(function(c){
+      return topRow(c.name,'',null,(isInternal(c)?' <span class="internal-badge">Internal</span>':''),
+        '<div class="flag-list" style="margin-top:4px">'+issueChips(c)+'</div>');
+    }),sorted.length,'No global options, broad keeps or dead rules.');
+}
+function deadChip(c){
+  var dead=deadRules(c);
+  return dead?'<span class="flag-chip info" data-tip="Keep rules that match no class of this app in this build. Check other variants before deleting.">'+
+    dead+' dead '+plural(dead,'rule')+'</span>':'';
+}
+function issueChips(c){return flagsOf(c.proguardRules).map(flagChip).join('')+deadChip(c);}
+function sortIssues(issues){
+  return issues.slice().sort(function(a,b){
+    return offSwitchesOf(b).length-offSwitchesOf(a).length||
+      flagsOf(b.proguardRules).length-flagsOf(a.proguardRules).length||deadRules(b)-deadRules(a);
+  });
 }
 
 function renderCrossPanel(culprits){
@@ -1264,27 +1380,54 @@ function renderCrossPanel(culprits){
     el.innerHTML='<div class="no-data">None found. No component keeps or rewrites classes another component owns.</div>';
     return;
   }
-  var shown=culprits.slice(0,MAX_CULPRITS);
+  var shown=crossExpanded?culprits:culprits.slice(0,MAX_CULPRITS);
   var top=Math.max.apply(null,shown.map(function(e){return e.kept;}));
   el.innerHTML=shown.map(function(e){
-    return impactRow(e.name,e.targets+' '+plural(e.targets,'component'),e.kept,e.only,top,e.rules);
+    return impactRow(e.name,e.targets+' '+plural(e.targets,'component'),e.kept,e.only,top,e.rules,sourceBadges(e.name));
   }).join('')+
-    (culprits.length>MAX_CULPRITS?'<div class="impact-note">'+(culprits.length-MAX_CULPRITS)+' more. Each card names the rest.</div>':'');
+    (culprits.length>MAX_CULPRITS?'<button class="impact-toggle" id="crossToggle">'+
+      (crossExpanded?'Show fewer':'Show '+(culprits.length-MAX_CULPRITS)+' more')+'</button>':'');
+  var t=document.getElementById('crossToggle');
+  if(t)t.addEventListener('click',function(){crossExpanded=!crossExpanded;renderCrossPanel(culprits);});
+}
+
+// The same ranking per owning team, for internal components only: a team can act on its own
+// rules, and the number to take to them is what only their rules keep. A co-owned component counts
+// under every owner, as in the Ownership tab, so the rows can add up to more than the total.
+function renderTeamsPanel(culprits){
+  var el=document.getElementById('proguardTeams');
+  var teams={};
+  culprits.forEach(function(e){
+    var c=compByName[e.name];
+    if(!c||!isInternal(c)||!e.only)return;
+    allOwners(c).forEach(function(o){
+      var t=teams[o]||(teams[o]={name:o,only:0,sources:0});
+      t.only+=e.only;
+      t.sources++;
+    });
+  });
+  var rows=Object.keys(teams).map(function(k){return teams[k];}).sort(function(a,b){return b.only-a.only;});
+  if(!rows.length){el.innerHTML='';return;}
+  var top=rows[0].only;
+  el.innerHTML='<div class="reach-title pg-sub">By team, internal components only</div>'+
+    rows.slice(0,MAX_CULPRITS).map(function(t){
+      return impactRow(t.name,t.sources+' '+plural(t.sources,'component'),t.only,t.only,top,[]);
+    }).join('');
 }
 
 // One component's rules as a bar against the largest: dark is what only its rules keep, so what
 // dropping them can save at most; light is what other rules keep as well.
-function impactRow(name,meta,kept,only,top,rules){
+function impactRow(name,meta,kept,only,top,rules,badges){
   var pct=function(n){return top?n/top*100:0;};
   var rest=rules.slice(MAX_RULES);
-  return '<div class="impact-row"><div class="impact-head"><span>'+esc(name)+'</span><span>'+keptText(kept,only)+
+  return '<div class="impact-row"><div class="impact-head"><span>'+esc(name)+(badges||'')+'</span><span>'+keptText(kept,only)+
     ' \u00b7 '+meta+'</span></div>'+
     '<div class="impact-track" title="Dark: kept by these rules alone. Light: kept by other rules too.">'+
     '<div class="impact-only" style="width:'+pct(only)+'%"></div>'+
     '<div class="impact-fill" style="width:'+pct(kept-only)+'%"></div></div>'+
-    '<div class="impact-rules">'+rules.slice(0,MAX_RULES).map(ruleChip).join('')+
-    (rest.length?'<span class="impact-more" title="'+esc(rest.map(function(r){return r.directive;}).join('\n'))+'">+'+
-      rest.length+' more</span>':'')+'</div></div>';
+    (rules.length?'<div class="impact-rules">'+rules.slice(0,MAX_RULES).map(ruleChip).join('')+
+      (rest.length?'<span class="impact-more" title="'+esc(rest.map(function(r){return r.directive;}).join('\n'))+'">+'+
+        rest.length+' more</span>':'')+'</div>':'')+'</div>';
 }
 function keptText(kept,only){
   if(!kept)return 'keeps nothing';
@@ -1292,7 +1435,8 @@ function keptText(kept,only){
   return 'keeps '+formatBytes(kept)+(only?', '+formatBytes(only)+' of it alone':', all shared');
 }
 function ruleChip(r){
-  return '<code title="'+esc(r.directive)+'">'+esc(r.directive)+(r.bytes?' <b>'+formatBytes(r.bytes)+'</b>':'')+'</code>';
+  var forbids=(r.constraints||[]).map(function(c){return {DONT_SHRINK:'shrinking',DONT_OBFUSCATE:'obfuscating',DONT_OPTIMIZE:'optimizing'}[c]||c;});
+  return '<code title="'+esc(r.directive+(forbids.length?'\nR8 may not do: '+forbids.join(', '):''))+'">'+esc(r.directive)+(r.bytes?' <b>'+formatBytes(r.bytes)+'</b>':'')+'</code>';
 }
 
 // Each card tells the rule story of one component: how far other libraries' rules reach into it,
@@ -1345,22 +1489,23 @@ function renderReach(reach){
     '<span><i class="none"></i>Not kept by name '+formatBytes(unpinned)+'</span></div>';
   var top=Math.max.apply(null,reach.affectedBy.map(function(i){return i.kept.bytes;}).concat(0));
   var impacts=reach.affectedBy.map(function(i){
-    return impactRow(i.source,i.classes+(i.classes===1?' class':' classes'),i.kept.bytes,i.onlyTheirs.bytes,top,i.rules);
+    return impactRow(i.source,i.classes+(i.classes===1?' class':' classes'),i.kept.bytes,i.onlyTheirs.bytes,top,i.rules,sourceBadges(i.source));
   }).join('');
   return '<div class="pg-reach">'+bar+
     (impacts?'<div class="reach-title" style="margin-top:18px">Kept by rules of other components</div>'+impacts:'')+'</div>';
 }
 
-function renderProguardFlags(flagged){
+function renderProguardFlags(issues){
   var el=document.getElementById('proguardFlags');
-  if(!flagged.length){
-    el.innerHTML='<div class="no-data">None found. Nothing in the report disables shrinking, obfuscation or optimization app-wide.</div>';
+  if(!issues.length){
+    el.innerHTML='<div class="no-data">None found. Nothing in the report disables shrinking, obfuscation or optimization app-wide, and every keep rule matches something.</div>';
     return;
   }
-  el.innerHTML=flagged.map(function(c){
+  el.innerHTML=sortIssues(issues).map(function(c){
     return '<div class="rule-card"><div class="module-header" style="cursor:default">'+
-      '<div class="module-info"><div class="module-name-row">'+esc(c.name)+'</div></div>'+
-      '<div class="flag-list">'+flagsOf(c.proguardRules).map(flagChip).join('')+'</div></div></div>';
+      '<div class="module-info"><div class="module-name-row">'+esc(c.name)+'</div>'+renderOwnerBadges(c)+
+      (isInternal(c)?'<span class="internal-badge">Internal</span>':'')+'</div>'+
+      '<div class="flag-list">'+issueChips(c)+'</div></div></div>';
   }).join('');
 }
 
@@ -1391,10 +1536,12 @@ function renderProguardExplainer(){
     ' matches no class of this app is marked as matching nothing: here it does nothing.</p>'+
     '<p>The keep reach bar and the rules under it match every rule against a component\u2019s classes'+
     ' by name, sized by their install size in this app. Only <code>-keep</code> and'+
-    ' <code>-keepclasseswithmembers</code> keep a class; keeping members or names, <code>allowshrinking</code>'+
+    ' <code>-keepclasseswithmembers</code> without members keep a class; keeping members or names, <code>allowshrinking</code>'+
     ' and rewrites like <code>-assumenosideeffects</code> reach a component without adding a byte. The'+
     ' bytes are the most a rule can cost: some of those classes would stay anyway because other code'+
-    ' uses them. Hierarchy rules are left out, so the reach itself is a lower bound.</p>'+
+    ' uses them. '+(report.proguardVerifiedByR8
+      ?'This report read what R8 kept from <code>configanalyzer.html</code>, so hierarchy and annotation rules count, and a class counts as only theirs when no other rule, AGP\u2019s own included, keeps it.'
+      :'Hierarchy rules are left out, so the reach itself is a lower bound. AGP 9 writes <code>configanalyzer.html</code> with what R8 kept, which this report uses when it is there.')+'</p>'+
     '<h4>Cross-dependency rules</h4>'+
     '<p>A rule that keeps or rewrites classes another component owns. What it keeps counts towards'+
     ' that component, so the library that wrote the rule looks smaller than the app it made bigger.'+

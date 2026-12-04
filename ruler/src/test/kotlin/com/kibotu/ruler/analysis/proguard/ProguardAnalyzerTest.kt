@@ -267,6 +267,106 @@ class ProguardAnalyzerTest {
         assertThat(analysis.rules.getValue(":app").single().flags!!.single().scope).isEqualTo(RuleScope.NO_MATCH)
     }
 
+    @Test
+    fun `a negated pattern keeps its class out of a rule's reach`() {
+        val rules = mapOf("com.example:core:1.0" to listOf(rule("-keep class !com.example.lib.Foo, com.example.lib.**")))
+
+        val lib = analyzer.analyze(files, rules).reach.getValue(":lib")
+
+        assertThat(lib.othersKept).isEqualTo(Pinned(1, 30))
+    }
+
+    @Test
+    fun `a rule that keeps classes by their members does not count them`() {
+        val rules = mapOf("com.example:core:1.0" to listOf(rule("-keepclasseswithmembers class com.example.lib.** { native <methods>; }")))
+
+        val lib = analyzer.analyze(files, rules).reach.getValue(":lib")
+
+        assertThat(lib.othersKept).isEqualTo(Pinned(0, 0))
+        assertThat(lib.affectedBy.single().classes).isEqualTo(2)
+    }
+
+    @Test
+    fun `a rule that names the platform is not dead`() {
+        val rules = mapOf(
+            "com.example:core:1.0" to listOf(
+                rule("-keep class sun.misc.Unsafe { *; }\n-keep class android.support.v4.Gone\n-keep class android.net.http.**"),
+            ),
+        )
+
+        val flags = analyzer.analyze(files, rules).rules.getValue("com.example:core:1.0").single().flags!!
+
+        // Only the support library one can be proven dead; it ships with the app, not the device.
+        assertThat(flags.map { it.line to it.scope }).containsExactly(2 to RuleScope.NO_MATCH)
+    }
+
+    @Test
+    fun `R8 shows what a rule keeps that names cannot, and who else keeps it`() {
+        val core = "com.example:core:1.0"
+        val rules = mapOf(core to listOf(rule("-keep class * extends com.example.lib.Base")))
+        val radius = KeepRadius(
+            rules = listOf(
+                keepRule(1, "-keep class * extends com.example.lib.Base", core, setOf("com.example.lib.Foo", "com.example.lib.Bar")),
+                // AGP's own rule keeps Bar too, which the rule files never show.
+                keepRule(2, "-keep class com.example.lib.Bar", null, setOf("com.example.lib.Bar")),
+            ),
+            keepers = mapOf("com.example.lib.Foo" to setOf(1), "com.example.lib.Bar" to setOf(1, 2)),
+        )
+
+        val analysis = analyzer.analyze(files, rules, null, emptyList(), radius)
+        val impact = analysis.reach.getValue(":lib").affectedBy.single()
+
+        assertThat(analysis.verified).isTrue()
+        assertThat(impact.rules.first().constraints).containsExactly("DONT_SHRINK")
+        assertThat(analyzer.analyze(files, rules).verified).isFalse()
+        assertThat(impact.kept).isEqualTo(Pinned(2, 40))
+        assertThat(impact.onlyTheirs).isEqualTo(Pinned(1, 10))
+    }
+
+    @Test
+    fun `R8 names the rules that matched nothing`() {
+        val core = "com.example:core:1.0"
+        val rules = mapOf(
+            core to listOf(rule("-keep class com.gone.Used\n-keep class com.gone.Empty")),
+        )
+        val radius = KeepRadius(
+            rules = listOf(
+                keepRule(1, "-keep class com.gone.Empty", core, emptySet()),
+                keepRule(2, "-keep class com.gone.Used", core, setOf("com.example.lib.Foo")),
+            ),
+            keepers = mapOf("com.example.lib.Foo" to setOf(2)),
+        )
+
+        val analysis = analyzer.analyze(files, rules, null, emptyList(), radius)
+
+        assertThat(analysis.reach.getValue(":lib").othersKept).isEqualTo(Pinned(1, 10))
+        assertThat(analysis.rules.getValue(core).single().flags!!.map { it.directive })
+            .containsExactly("-keep class com.gone.Empty")
+    }
+
+    @Test
+    fun `a keep rule R8 does not list was ignored, a rewrite stays`() {
+        val core = "com.example:core:1.0"
+        val rules = mapOf(
+            core to listOf(rule("-keep class com.example.lib.Foo\n-keep class com.example.lib.Bar\n-assumenosideeffects class com.example.lib.** { *; }")),
+        )
+        val radius = KeepRadius(
+            rules = listOf(keepRule(1, "-keep class com.example.lib.Foo", core, setOf("com.example.lib.Foo"))),
+            keepers = mapOf("com.example.lib.Foo" to setOf(1)),
+        )
+
+        val impact = analyzer.analyze(files, rules, null, emptyList(), radius).reach.getValue(":lib").affectedBy.single()
+
+        assertThat(impact.kept).isEqualTo(Pinned(1, 10))
+        assertThat(impact.rules.map { it.directive })
+            .containsExactly("-keep class com.example.lib.Foo", "-assumenosideeffects class com.example.lib.**")
+    }
+
+    private fun keepRule(id: Int, text: String, coordinate: String?, classes: Set<String>) = KeepRule(
+        id = id, text = text, file = null, coordinate = coordinate, line = id,
+        constraints = setOf("DONT_SHRINK"), classes = classes, fields = 0, methods = 0,
+    )
+
     private fun cls(name: String, size: Long) = AppFile(name, FileType.CLASS, size, size)
 
     private fun rule(content: String) = ProguardRuleFile("Consumer rules", "proguard.txt", content, 1)

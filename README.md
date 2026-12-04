@@ -261,7 +261,10 @@ merged consumer `proguard.txt` of an AAR, `META-INF/proguard/*` of a JAR, and th
 You get two views:
 
  * **Breakdown.** Each card has a collapsible "ProGuard Rules" section below its size bars.
- * **ProGuard tab.** One card per component, most worrying first, with the rule files and:
+ * **ProGuard tab.** It opens with the install size that only other components' rules keep, as
+   a share of the app, and top-3 lists of the external and internal components pinning the most
+   (internal ones with their owning team) and of what needs a look. Then one card per component,
+   most worrying first, with the rule files and:
    * **Outside namespace.** R8 applies a consumer rule to the whole app, so a library that
      keeps `com.mycompany.**` from `com.mycompany.lib` is changing code it doesn't own. A
      library's namespace is the package prefix of its own classes, and rules that name
@@ -280,15 +283,17 @@ You get two views:
 
 Good to know:
 
- * Reach matches class names only, so treat it as a lower bound. Hierarchy rules and the
-   app's own rules are left out.
+ * Without R8's `configanalyzer.html` (AGP 9 with R8), reach matches class names only, so treat
+   it as a lower bound; hierarchy rules and the app's own rules are left out. With it, Ruler uses
+   the keep radius R8 reports: rules narrowed by `extends`, `implements` or an annotation count,
+   rules R8 ignored are dropped, and the ProGuard tab says R8 verified the numbers.
  * Cross-dependency rules are the reason Android asks library authors not to keep a dependency
    package-wide: [optimization for library authors][library-rules]. Where a dependency's rules are
    not yours to narrow, AGP 8.4 and newer can ignore them:
    `optimization.keepRules { it.ignoreFrom("com.example:lib") }`.
- * Project modules declare their consumer rules in build scripts, never in an archive, so only
-   external dependencies report rules.
- * Rules are reported from the classpath. The merged configuration R8 actually ran with is
+ * Project modules declare their rules in build scripts, never in an archive. They are read
+   through `configanalyzer.html`, which names the file each rule came from.
+ * Otherwise rules are reported from the classpath. The merged configuration R8 actually ran with is
    `outputs/mapping/<variant>/configuration.txt`.
 
 

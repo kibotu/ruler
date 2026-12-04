@@ -70,7 +70,22 @@ class RuleParserTest {
             """.trimIndent(),
         )
 
-        assertThat(rules.map { it.pins }).containsExactly(true, true, false, false, false, false, false).inOrder()
+        assertThat(rules.map { it.pins }).containsExactly(true, false, false, false, false, false, false).inOrder()
+    }
+
+    @Test
+    fun `keepclasseswithmembers pins only without members`() {
+        val rules = RuleParser.parse("-keepclasseswithmembers class com.a.A\n-keepclasseswithmembers class com.a.B { native <methods>; }")
+
+        assertThat(rules.map { it.pins }).containsExactly(true, false).inOrder()
+    }
+
+    @Test
+    fun `negated patterns are kept apart`() {
+        val rule = RuleParser.parse("-keep class !com.a.Foo, com.a.**").single()
+
+        assertThat(rule.patterns).containsExactly("com.a.**")
+        assertThat(rule.excluded).containsExactly("com.a.Foo")
     }
 
     @Test
