@@ -343,6 +343,24 @@ class ProguardAnalyzerTest {
             .containsExactly("-keep class com.gone.Empty")
     }
 
+    @Test
+    fun `a keep rule R8 does not list was ignored, a rewrite stays`() {
+        val core = "com.example:core:1.0"
+        val rules = mapOf(
+            core to listOf(rule("-keep class com.example.lib.Foo\n-keep class com.example.lib.Bar\n-assumenosideeffects class com.example.lib.** { *; }")),
+        )
+        val radius = KeepRadius(
+            rules = listOf(keepRule(1, "-keep class com.example.lib.Foo", core, setOf("com.example.lib.Foo"))),
+            keepers = mapOf("com.example.lib.Foo" to setOf(1)),
+        )
+
+        val impact = analyzer.analyze(files, rules, null, emptyList(), radius).reach.getValue(":lib").affectedBy.single()
+
+        assertThat(impact.kept).isEqualTo(Pinned(1, 10))
+        assertThat(impact.rules.map { it.directive })
+            .containsExactly("-keep class com.example.lib.Foo", "-assumenosideeffects class com.example.lib.**")
+    }
+
     private fun keepRule(id: Int, text: String, coordinate: String?, classes: Set<String>) = KeepRule(
         id = id, text = text, file = null, coordinate = coordinate, line = id,
         constraints = setOf("DONT_SHRINK"), classes = classes, fields = 0, methods = 0,
