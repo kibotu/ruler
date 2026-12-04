@@ -31,6 +31,8 @@ internal data class KeepRule(
     val classes: Set<String>,
     val fields: Int,
     val methods: Int,
+    /** The ids of the rules that already cover everything this one keeps. */
+    val subsumedBy: Set<Int> = emptySet(),
 )
 
 /** Reads [KeepRadius] from the analyzer page. The format is R8's own and undocumented, so any surprise is a null. */
@@ -72,6 +74,7 @@ internal object KeepRadiusParser {
                 classes = rule.keepRadius.classKeepRadius.mapNotNullTo(HashSet()) { kept[it]?.let { c -> types[c.classReferenceId] } },
                 fields = rule.keepRadius.fieldKeepRadius.size,
                 methods = rule.keepRadius.methodKeepRadius.size,
+                subsumedBy = rule.keepRadius.subsumedBy.toSet(),
             )
         }
         val keepers = keptClassInfoTable.mapNotNull { info -> types[info.classReferenceId]?.let { it to info.keptBy.toSet() } }.toMap()
@@ -113,6 +116,7 @@ internal object KeepRadiusParser {
 
     @Serializable
     private class Radius(
+        val subsumedBy: List<Int> = emptyList(),
         val classKeepRadius: List<Int> = emptyList(),
         val fieldKeepRadius: List<Int> = emptyList(),
         val methodKeepRadius: List<Int> = emptyList(),

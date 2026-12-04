@@ -182,10 +182,16 @@ select{padding:10px 15px;border:1px solid #ddd;border-radius:4px;font-size:14px;
 .pg-line{display:inline-block;min-width:100%;box-sizing:border-box;border-left:3px solid transparent;margin-left:-3px}
 .pg-line.warn{background:rgba(239,83,80,.18);border-left-color:#ef5350}
 .pg-line.info{background:rgba(255,193,7,.14);border-left-color:#ffb300}
+.pg-line.dead{background:rgba(171,71,188,.2);border-left-color:#ba68c8}
+.pg-line.redundant{background:rgba(66,165,245,.16);border-left-color:#42a5f5}
 .pg-line.warn::before{content:"\26A0\FE0E ";color:#ff8a80}
 .pg-line.info::before{content:"\24D8 ";color:#ffd54f}
+.pg-line.dead::before{content:"\2205 ";color:#e1bee7}
+.pg-line.redundant::before{content:"\2282 ";color:#90caf9}
 .pg-scope{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:10px;font-size:10px;font-weight:700;white-space:nowrap;background:#ffebee;color:#c62828}
 .pg-scope.info{background:#fff8e1;color:#f57f17}
+.pg-scope.dead{background:#f3e5f5;color:#7b1fa2}
+.pg-scope.redundant{background:#e3f2fd;color:#1565c0}
 .pg-reach{padding:4px 0 16px}
 .reach-title{font-size:12px;font-weight:700;color:#555;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px}
 .reach-bar{display:flex;height:14px;border-radius:7px;overflow:hidden;background:#e8eaf0}
@@ -210,6 +216,8 @@ select{padding:10px 15px;border:1px solid #ddd;border-radius:4px;font-size:14px;
 .rule-summary{padding:12px 15px;background:#fafafa;border-top:1px solid #f0f0f0;font-size:12px;color:#666}
 .flag-chip{display:inline-flex;align-items:center;padding:4px 10px;border-radius:10px;font-size:11px;font-weight:700;background:#ffebee;color:#c62828;margin:2px 4px 2px 0}
 .flag-chip.info{background:#fff8e1;color:#f57f17}
+.flag-chip.dead{background:#f3e5f5;color:#7b1fa2}
+.flag-chip.redundant{background:#e3f2fd;color:#1565c0}
 .flag-chip[data-tip]{cursor:default}
 .flag-list{display:flex;flex-wrap:wrap;gap:4px}
 .pg-explainer{font-size:14px;color:#333}
@@ -664,7 +672,8 @@ var SCOPE_INFO={
   OUTSIDE_NAMESPACE:{level:'warn',label:'outside namespace',why:'Names a package outside the library that ships it. R8 applies it to the whole app.'},
   ALL_CLASSES:{level:'warn',label:'all classes',why:'Matches every class in the app, whichever library ships the rule.'},
   CROSS_CUTTING:{level:'info',label:'by hierarchy',why:'Matches by extends, implements or annotation, so it can reach classes of any library.'},
-  NO_MATCH:{level:'info',label:'matches nothing',why:'Keeps classes this app does not contain, so here it does nothing. Usually left over from a rename or a dropped dependency.'}
+  NO_MATCH:{level:'dead',label:'dead',why:'Matches no class, field or method of this app, so here it does nothing. Usually left over from a rename or a dropped dependency.'},
+  REDUNDANT:{level:'redundant',label:'covered',why:'Matches, but other rules already do all of it, so dropping it changes nothing.'}
 };
 
 // The components a flag names, as they read in a tooltip: the costliest two, then how many more.
@@ -673,9 +682,12 @@ function targetList(targets){
   return targets.length>2?named+' and '+(targets.length-2)+' more':named;
 }
 
-function scopeTip(scope,targets){
+var SCOPE_ICON={warn:'&#9888;&#xFE0E;',info:'&#9432;',dead:'&#8709;',redundant:'&#8834;'};
+
+function scopeTip(scope,targets,coveredBy){
   var tip=SCOPE_INFO[scope].why;
   if(targets&&targets.length)tip+=' It reaches '+targetList(targets)+'.';
+  if(coveredBy&&coveredBy.length)tip+=' Covered by '+targetList(coveredBy)+'.';
   return esc(tip);
 }
 
@@ -689,26 +701,31 @@ function renderRuleFile(file){
   var targeted=file.origin.indexOf('Targeted')===0;
   var byLine={};
   var scopeTargets={};
+  var scopeCovers={};
+  var collect=function(into,scope,names){
+    if(!names)return;
+    var named=into[scope]||[];
+    names.forEach(function(t){if(named.indexOf(t)<0)named.push(t);});
+    into[scope]=named;
+  };
   (file.flags||[]).forEach(function(f){
     byLine[f.line]=f;
-    if(!f.targets)return;
-    var named=scopeTargets[f.scope]||[];
-    f.targets.forEach(function(t){if(named.indexOf(t)<0)named.push(t);});
-    scopeTargets[f.scope]=named;
+    collect(scopeTargets,f.scope,f.targets);
+    collect(scopeCovers,f.scope,f.coveredBy);
   });
   var lines=file.content.split('\n').map(function(text,i){
     var flag=byLine[i+1];
     if(!flag)return esc(text);
     var info=SCOPE_INFO[flag.scope];
-    return '<span class="pg-line '+info.level+'" title="'+scopeTip(flag.scope,flag.targets)+'">'+esc(text)+'</span>';
+    return '<span class="pg-line '+info.level+'" title="'+scopeTip(flag.scope,flag.targets,flag.coveredBy)+'">'+esc(text)+'</span>';
   }).join('\n');
   var counts={};
   (file.flags||[]).forEach(function(f){counts[f.scope]=(counts[f.scope]||0)+1;});
   var chips=Object.keys(SCOPE_INFO).filter(function(k){return counts[k];}).map(function(k){
     var info=SCOPE_INFO[k];
-    return '<span class="pg-scope'+(info.level==='info'?' info':'')+'" title="'+scopeTip(k,scopeTargets[k])+
+    return '<span class="pg-scope'+(info.level==='warn'?'':' '+info.level)+'" title="'+scopeTip(k,scopeTargets[k],scopeCovers[k])+
       (file.namespace&&k==='OUTSIDE_NAMESPACE'?' This library lives in '+esc(file.namespace)+'.':'')+'">'+
-      (info.level==='warn'?'&#9888;&#xFE0E; ':'&#9432; ')+counts[k]+' '+info.label+'</span>';
+      SCOPE_ICON[info.level]+' '+counts[k]+' '+info.label+'</span>';
   }).join('');
   return '<div class="pg-file"><div class="pg-file-header">'+
     '<span class="pg-origin'+(targeted?' targeted':'')+'">'+esc(file.origin)+'</span>'+
@@ -1213,11 +1230,13 @@ function reachedBytes(c){
   var cost=culpritCost[c.name];
   return cost?cost.only:0;
 }
-function deadRules(c){
+function scopedRules(c,scope){
   return (c.proguardRules||[]).reduce(function(s,f){
-    return s+(f.flags||[]).filter(function(f){return f.scope==='NO_MATCH';}).length;
+    return s+(f.flags||[]).filter(function(f){return f.scope===scope;}).length;
   },0);
 }
+function deadRules(c){return scopedRules(c,'NO_MATCH');}
+function coveredRules(c){return scopedRules(c,'REDUNDANT');}
 // A rule that can be shown reaching another component is counted as a cross dependency, not also
 // as a mere outside-namespace rule: the sharper flag replaces the vaguer one on the same line.
 function crossRules(c){
@@ -1264,6 +1283,7 @@ function renderProguardTab(){
   compByName={};
   report.components.forEach(function(c){compByName[c.name]=c;});
   var dead=withRules.reduce(function(s,c){return s+deadRules(c);},0);
+  var covered=withRules.reduce(function(s,c){return s+coveredRules(c);},0);
   var deadComps=withRules.filter(function(c){return deadRules(c)>0;}).length;
   var issues=withRules.filter(function(c){return flagsOf(c.proguardRules).length||deadRules(c);});
   var reclaim=all.reduce(function(s,e){return s+e.only;},0);
@@ -1282,8 +1302,9 @@ function renderProguardTab(){
         :'Nothing is kept only because of another component\u2019s rules',
       reclaim?'External '+formatBytes(reclaim-reclaimInt)+' \u00b7 Internal '+formatBytes(reclaimInt):'')+
     card(dead?'warn':'ok','Dead rules',dead,
-      dead?'keep rules that match no class in this build':'Every keep rule matches something',
-      dead?'in '+deadComps+' '+plural(deadComps,'component'):'')+
+      dead?'rules that match nothing in this build':'Every rule matches something',
+      (dead?'in '+deadComps+' '+plural(deadComps,'component'):'')+
+        (covered?(dead?' \u00b7 ':'')+covered+' more covered by other rules':''))+
     card('','Ship rules',withRules.length,'of '+report.components.length+' components',
       internal.length?'Internal '+internalWith+' of '+internal.length+' \u00b7 External '+(withRules.length-internalWith)+' of '+(report.components.length-internal.length):'');
 
@@ -1363,10 +1384,15 @@ function renderTops(all,issues){
 }
 function deadChip(c){
   var dead=deadRules(c);
-  return dead?'<span class="flag-chip info" data-tip="Keep rules that match no class of this app in this build. Check other variants before deleting.">'+
+  return dead?'<span class="flag-chip dead" data-tip="Rules that match nothing in this build. Check other variants before deleting.">'+
     dead+' dead '+plural(dead,'rule')+'</span>':'';
 }
-function issueChips(c){return flagsOf(c.proguardRules).map(flagChip).join('')+deadChip(c);}
+function coveredChip(c){
+  var covered=coveredRules(c);
+  return covered?'<span class="flag-chip redundant" data-tip="Rules that other rules already cover. Dropping them changes nothing.">'+
+    covered+' covered '+plural(covered,'rule')+'</span>':'';
+}
+function issueChips(c){return flagsOf(c.proguardRules).map(flagChip).join('')+deadChip(c)+coveredChip(c);}
 function sortIssues(issues){
   return issues.slice().sort(function(a,b){
     return offSwitchesOf(b).length-offSwitchesOf(a).length||

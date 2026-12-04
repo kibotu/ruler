@@ -33,6 +33,8 @@ data class RuleFlag(
     /** The components whose classes the directive reached, the costly one first. Only set on a
      *  [RuleScope.CROSS_DEPENDENCY], where it is known because those classes are in the app. */
     val targets: List<String>? = null,
+    /** Who else keeps everything the directive does. Only set on a [RuleScope.REDUNDANT]. */
+    val coveredBy: List<String>? = null,
 )
 
 @Serializable
@@ -49,8 +51,11 @@ enum class RuleScope {
     /** Starts with a wildcard but is narrowed by `extends`, `implements` or an annotation. */
     CROSS_CUTTING,
 
-    /** Keeps classes by name, and the app contains none of them. */
+    /** Matches nothing in the app: no class, field or method. It is dead weight. */
     NO_MATCH,
+
+    /** Matches, but R8 reports other rules already cover all of it. Dropping it changes nothing. */
+    REDUNDANT,
 }
 
 /** What other components' rules do to a component, measured on its classes in the app. */

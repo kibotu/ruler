@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Rules that do nothing, or nothing new, are highlighted in the rule file's full text, colour coded:
+  purple for dead rules (match no class, field or method), blue for rules other rules already cover
+  entirely (R8's `subsumedBy`; the tooltip names who covers them). Red and yellow stay as they were.
+
+### Changed
+
+- With R8's `configanalyzer.html`, a rule is dead when R8 says it matched nothing, whatever it keeps.
+  Before, only `-keep` rules that name classes could be, so `-keepclassmembers` leftovers went unseen.
+  Rules naming the runtime's classes, and rules on a dynamic feature's classes, are still left alone.
+
 ## [4.3.0] - 2026-12-04
 
 ### Changed
