@@ -317,6 +317,7 @@ class ProguardAnalyzerTest {
         val impact = analysis.reach.getValue(":lib").affectedBy.single()
 
         assertThat(analysis.verified).isTrue()
+        assertThat(impact.rules.first().constraints).containsExactly("DONT_SHRINK")
         assertThat(analyzer.analyze(files, rules).verified).isFalse()
         assertThat(impact.kept).isEqualTo(Pinned(2, 40))
         assertThat(impact.onlyTheirs).isEqualTo(Pinned(1, 10))

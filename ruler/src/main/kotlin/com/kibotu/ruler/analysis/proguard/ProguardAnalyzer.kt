@@ -47,6 +47,8 @@ class ProguardAnalyzer {
         val excluded: List<Regex>,
         /** The classes R8 reports the rule matched. When set, they replace [patterns]. */
         val exact: Set<String>? = null,
+        /** What R8 reports the rule forbids. */
+        val constraints: Set<String> = emptySet(),
         /** Whether matching no class proves the directive does nothing in this app. */
         val canBeDead: Boolean,
     ) {
@@ -181,7 +183,12 @@ class ProguardAnalyzer {
                 onlyTheirs = kept.filter { it !in own && soleKeeper(it, source, keepers, applied) }.toSet().pinned(),
                 rules = matches.groupBy { it.directive.text }
                     .map { (text, ofText) ->
-                        RuleMatch(text, ofText.flatMap(Match::classes).toSet().size, ofText.kept().sumOf(AppFile::installSize))
+                        RuleMatch(
+                            text,
+                            ofText.flatMap(Match::classes).toSet().size,
+                            ofText.kept().sumOf(AppFile::installSize),
+                            ofText.first().directive.constraints.sorted().ifEmpty { null },
+                        )
                     }
                     .sortedWith(compareByDescending(RuleMatch::bytes).thenByDescending(RuleMatch::classes)),
             )
@@ -236,6 +243,7 @@ class ProguardAnalyzer {
                 patterns = emptyList(),
                 excluded = emptyList(),
                 exact = rule.classes,
+                constraints = rule.constraints,
                 canBeDead = false,
             )
         }
