@@ -88,12 +88,25 @@ class SizeAnalysisTest {
         assertThat(report.components.single().files).isNull()
     }
 
+    @Test
+    fun `R8's keep radius is read from next to the mapping file`(@TempDir tempDir: File) {
+        val mapping = tempDir.resolve("mapping.txt").apply { writeText("") }
+        assertThat(readReport(analyze(tempDir, mappingFile = mapping)).proguardVerifiedByR8).isFalse()
+
+        tempDir.resolve("configanalyzer.html").writeText(
+            """<script id="keepradius-data" type="application/json">{}</script>""",
+        )
+
+        assertThat(readReport(analyze(tempDir, mappingFile = mapping)).proguardVerifiedByR8).isTrue()
+    }
+
     private fun analyze(
         tempDir: File,
         dependencyEntries: List<DependencyEntry> = emptyList(),
         verification: VerificationConfig = VerificationConfig(),
         omitFileBreakdown: Boolean = false,
         staticDependenciesFile: File? = null,
+        mappingFile: File? = null,
         log: (String) -> Unit = {},
     ): File {
         val reportDir = tempDir.resolve("reports").apply { mkdirs() }
@@ -110,6 +123,7 @@ class SizeAnalysisTest {
                 verificationConfig = verification,
             ),
             dependencyEntries = dependencyEntries,
+            mappingFile = mappingFile,
             log = log,
         ).run()
         return reportDir
