@@ -42,6 +42,7 @@ class ProguardAnalyzer {
         val line: Int,
         val text: String,
         val pins: Boolean,
+        val rewrites: Boolean,
         val patterns: List<Pattern>,
         val excluded: List<Regex>,
         /** The classes R8 reports the rule matched. When set, they replace [patterns]. */
@@ -90,9 +91,10 @@ class ProguardAnalyzer {
     ): Analysis {
         val heuristic = rules.flatMap { (source, files) -> directivesOf(source, files) }
         val applied = keepRadius?.let { appliedOf(it, rules) }
-        // What R8 does not report is either a rewrite, which it has no radius for, or ignored.
+        // R8 reports a radius for every keep rule it applied, so one it does not list was ignored.
+        // Rewrites have no radius, and stay.
         val directives = if (applied == null) heuristic else
-            applied.directives + heuristic.filter { (it.source to normalized(it.text)) !in applied.known }
+            applied.directives + heuristic.filter { it.rewrites && (it.source to normalized(it.text)) !in applied.known }
         if (heuristic.isEmpty() && applied?.directives.isNullOrEmpty()) return Analysis(rules, emptyMap(), applied != null)
 
         val classesOf = files.mapValues { (_, files) -> files.filter { it.type == FileType.CLASS } }
@@ -127,6 +129,7 @@ class ProguardAnalyzer {
                         line = rule.line,
                         text = rule.directive.take(MAX_DIRECTIVE),
                         pins = rule.pins,
+                        rewrites = rule.rewrites,
                         patterns = it,
                         excluded = rule.excluded.map(RuleParser::regexOf),
                         // Classes of the platform are not in the app, so a rule naming them proves nothing.
@@ -229,6 +232,7 @@ class ProguardAnalyzer {
                 line = rule.line,
                 text = rule.text.take(MAX_DIRECTIVE),
                 pins = "DONT_SHRINK" in rule.constraints,
+                rewrites = false,
                 patterns = emptyList(),
                 excluded = emptyList(),
                 exact = rule.classes,
