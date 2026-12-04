@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.5.0] - 2026-12-04
+
 ### Changed
 
 - Each card on the ProGuard tab opens with what its rules cost, in plain words: "Its 3 directives keep
