@@ -280,15 +280,17 @@ You get two views:
 
 Good to know:
 
- * Reach matches class names only, so treat it as a lower bound. Hierarchy rules and the
-   app's own rules are left out.
+ * Without R8's `configanalyzer.html` (AGP 9 with R8), reach matches class names only, so treat
+   it as a lower bound; hierarchy rules and the app's own rules are left out. With it, Ruler uses
+   the keep radius R8 reports: rules narrowed by `extends`, `implements` or an annotation count,
+   rules R8 ignored are dropped, and the ProGuard tab says R8 verified the numbers.
  * Cross-dependency rules are the reason Android asks library authors not to keep a dependency
    package-wide: [optimization for library authors][library-rules]. Where a dependency's rules are
    not yours to narrow, AGP 8.4 and newer can ignore them:
    `optimization.keepRules { it.ignoreFrom("com.example:lib") }`.
- * Project modules declare their consumer rules in build scripts, never in an archive, so only
-   external dependencies report rules.
- * Rules are reported from the classpath. The merged configuration R8 actually ran with is
+ * Project modules declare their rules in build scripts, never in an archive. They are read
+   through `configanalyzer.html`, which names the file each rule came from.
+ * Otherwise rules are reported from the classpath. The merged configuration R8 actually ran with is
    `outputs/mapping/<variant>/configuration.txt`.
 
 

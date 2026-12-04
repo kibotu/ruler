@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.2.0] - 2026-12-04
+
 ### Added
 
 - A reader for the `configanalyzer.html` that R8 writes next to `mapping.txt`: the rules it applied
@@ -25,6 +27,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   tooltip of the rule in the ProGuard tab.
 - `proguardVerifiedByR8` in the JSON report, and a note in the ProGuard tab that says which of the
   two the numbers come from.
+
+### Changed
+
+- CI and publish jobs time out instead of waiting for GitHub's 6 hour default.
 
 ### Fixed
 
