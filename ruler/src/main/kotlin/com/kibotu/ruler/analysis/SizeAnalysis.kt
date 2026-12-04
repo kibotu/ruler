@@ -84,6 +84,8 @@ class SizeAnalysis(
             omitFileBreakdown = config.omitFileBreakdown,
             appProjectPath = config.projectPath,
             proguardRules = proguardRules,
+            // R8 writes it next to the mapping it produced, so the mapping file already stands for it.
+            keepRadiusFile = mappingFile?.resolveSibling(KEEP_RADIUS_FILE),
         )
 
         val json = JsonReporter().write(report, config.reportDir)
@@ -107,5 +109,9 @@ class SizeAnalysis(
     private fun ownershipInfo(): OwnershipInfo? {
         val file = config.ownershipFile ?: return null
         return OwnershipInfo(OwnershipFileParser().parse(file), config.defaultOwner)
+    }
+
+    private companion object {
+        const val KEEP_RADIUS_FILE = "configanalyzer.html"
     }
 }
