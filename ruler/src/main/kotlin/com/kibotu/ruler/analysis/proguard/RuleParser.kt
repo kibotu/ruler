@@ -24,6 +24,8 @@ internal data class ClassRule(
     val constrained: Boolean,
     /** Only applies when the `-if` before it holds. */
     val conditional: Boolean = false,
+    /** A rewrite like `-assumenosideeffects`, which R8 reports no keep radius for. */
+    val rewrites: Boolean = false,
 )
 
 /**
@@ -90,6 +92,7 @@ internal object RuleParser {
             excluded = negated.map { it.removePrefix("!") },
             constrained = annotated || hierarchy >= 0,
             conditional = conditional,
+            rewrites = name in REWRITE,
         )
     }
 
