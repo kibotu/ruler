@@ -46,7 +46,11 @@ class ProguardRuleExtractor {
         archive.file.extension.equals("aar", ignoreCase = true) -> aarRules(archive)
         archive.file.extension.equals("jar", ignoreCase = true) -> jarRules(archive)
         else -> emptyList()
-    }
+    }.let(::targetedOverLegacy)
+
+    /** R8 reads the targeted rules of an archive instead of its legacy ones, so the latter do nothing. */
+    private fun targetedOverLegacy(files: List<ProguardRuleFile>): List<ProguardRuleFile> =
+        if (files.any { it.origin != consumerOrigin }) files.filter { it.origin != consumerOrigin } else files
 
     /**
      * Measures a file's rules against the package of the component that ships it. R8 applies a

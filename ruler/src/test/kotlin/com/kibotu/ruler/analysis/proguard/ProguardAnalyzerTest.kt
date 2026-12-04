@@ -267,6 +267,39 @@ class ProguardAnalyzerTest {
         assertThat(analysis.rules.getValue(":app").single().flags!!.single().scope).isEqualTo(RuleScope.NO_MATCH)
     }
 
+    @Test
+    fun `a negated pattern keeps its class out of a rule's reach`() {
+        val rules = mapOf("com.example:core:1.0" to listOf(rule("-keep class !com.example.lib.Foo, com.example.lib.**")))
+
+        val lib = analyzer.analyze(files, rules).reach.getValue(":lib")
+
+        assertThat(lib.othersKept).isEqualTo(Pinned(1, 30))
+    }
+
+    @Test
+    fun `a rule that keeps classes by their members does not count them`() {
+        val rules = mapOf("com.example:core:1.0" to listOf(rule("-keepclasseswithmembers class com.example.lib.** { native <methods>; }")))
+
+        val lib = analyzer.analyze(files, rules).reach.getValue(":lib")
+
+        assertThat(lib.othersKept).isEqualTo(Pinned(0, 0))
+        assertThat(lib.affectedBy.single().classes).isEqualTo(2)
+    }
+
+    @Test
+    fun `a rule that names the platform is not dead`() {
+        val rules = mapOf(
+            "com.example:core:1.0" to listOf(
+                rule("-keep class sun.misc.Unsafe { *; }\n-keep class android.support.v4.Gone\n-keep class android.net.http.**"),
+            ),
+        )
+
+        val flags = analyzer.analyze(files, rules).rules.getValue("com.example:core:1.0").single().flags!!
+
+        // Only the support library one can be proven dead; it ships with the app, not the device.
+        assertThat(flags.map { it.line to it.scope }).containsExactly(2 to RuleScope.NO_MATCH)
+    }
+
     private fun cls(name: String, size: Long) = AppFile(name, FileType.CLASS, size, size)
 
     private fun rule(content: String) = ProguardRuleFile("Consumer rules", "proguard.txt", content, 1)
