@@ -1229,7 +1229,7 @@ function renderProguardTab(){
     '<div class="summary-card"><h3>Directives</h3><div class="value">'+directives+'</div>'+
     '<div class="label">total -rules</div></div>'+
     '<div class="summary-card"><h3>Kept by others</h3><div class="value">'+formatBytes(keptByOthers)+'</div>'+
-    '<div class="label">install size only other components\u2019 rules keep, at most</div></div>'+
+    '<div class="label">install size only other components\u2019 rules keep'+(report.proguardVerifiedByR8?', by R8\u2019s account':', at most')+'</div></div>'+
     '<div class="summary-card"><h3>Cross-dependency</h3><div class="value">'+cross+'</div>'+
     '<div class="label">rules acting on classes another component owns</div></div>'+
     '<div class="summary-card"><h3>Dead</h3><div class="value">'+dead+'</div>'+
@@ -1391,10 +1391,12 @@ function renderProguardExplainer(){
     ' matches no class of this app is marked as matching nothing: here it does nothing.</p>'+
     '<p>The keep reach bar and the rules under it match every rule against a component\u2019s classes'+
     ' by name, sized by their install size in this app. Only <code>-keep</code> and'+
-    ' <code>-keepclasseswithmembers</code> keep a class; keeping members or names, <code>allowshrinking</code>'+
+    ' <code>-keepclasseswithmembers</code> without members keep a class; keeping members or names, <code>allowshrinking</code>'+
     ' and rewrites like <code>-assumenosideeffects</code> reach a component without adding a byte. The'+
     ' bytes are the most a rule can cost: some of those classes would stay anyway because other code'+
-    ' uses them. Hierarchy rules are left out, so the reach itself is a lower bound.</p>'+
+    ' uses them. '+(report.proguardVerifiedByR8
+      ?'This report read what R8 kept from <code>configanalyzer.html</code>, so hierarchy and annotation rules count, and a class counts as only theirs when no other rule, AGP\u2019s own included, keeps it.'
+      :'Hierarchy rules are left out, so the reach itself is a lower bound. AGP 9 writes <code>configanalyzer.html</code> with what R8 kept, which this report uses when it is there.')+'</p>'+
     '<h4>Cross-dependency rules</h4>'+
     '<p>A rule that keeps or rewrites classes another component owns. What it keeps counts towards'+
     ' that component, so the library that wrote the rule looks smaller than the app it made bigger.'+

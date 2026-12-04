@@ -30,6 +30,8 @@ class ProguardAnalyzer {
         val rules: Map<String, List<ProguardRuleFile>>,
         /** The reach per component, for those at least one rule of another component reaches. */
         val reach: Map<String, ProguardReach>,
+        /** Whether R8's keep radius was used. */
+        val verified: Boolean = false,
     )
 
     private class Pattern(val prefix: String, val regex: Regex)
@@ -91,7 +93,7 @@ class ProguardAnalyzer {
         // What R8 does not report is either a rewrite, which it has no radius for, or ignored.
         val directives = if (applied == null) heuristic else
             applied.directives + heuristic.filter { (it.source to normalized(it.text)) !in applied.known }
-        if (heuristic.isEmpty() && applied?.directives.isNullOrEmpty()) return Analysis(rules, emptyMap())
+        if (heuristic.isEmpty() && applied?.directives.isNullOrEmpty()) return Analysis(rules, emptyMap(), applied != null)
 
         val classesOf = files.mapValues { (_, files) -> files.filter { it.type == FileType.CLASS } }
         val matched = matchedOf(directives, classesOf)
@@ -106,6 +108,7 @@ class ProguardAnalyzer {
         return Analysis(
             rules = flagged(rules, attributed.filter { it.directive.source != app }, dead),
             reach = reached(attributed, classesOf, applied),
+            verified = applied != null,
         )
     }
 

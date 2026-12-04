@@ -64,6 +64,7 @@ class ReportBuilder {
                     proguardReach = proguard.reach[component.name],
                 )
             }.sortedWith(largestFirst),
+            proguardVerifiedByR8 = proguard.verified,
             dynamicFeatures = features.map { (feature, files) ->
                 val declaredOwners = ownershipInfo?.owners(feature)
                 val (owner, additionalOwners) = splitOwners(declaredOwners)
