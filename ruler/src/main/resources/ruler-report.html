@@ -192,6 +192,7 @@ select{padding:10px 15px;border:1px solid #ddd;border-radius:4px;font-size:14px;
 .pg-scope.info{background:#fff8e1;color:#f57f17}
 .pg-scope.dead{background:#f3e5f5;color:#7b1fa2}
 .pg-scope.redundant{background:#e3f2fd;color:#1565c0}
+.pg-verdict{padding:4px 0 14px;font-size:14px;color:#333}
 .pg-reach{padding:4px 0 16px}
 .reach-title{font-size:12px;font-weight:700;color:#555;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px}
 .reach-bar{display:flex;height:14px;border-radius:7px;overflow:hidden;background:#e8eaf0}
@@ -1489,12 +1490,43 @@ function renderRuleCard(component,i){
     (by?' <span class="pg-scope info" title="Other components ship rules that match its classes.">&#8623; affected by '+by+'</span>':'')+'</div>'+
     '<div class="module-stats"><div class="module-stat"><span class="module-stat-label">Directives</span>'+
     '<span class="module-size">'+directivesOf(component)+'</span></div>'+
+    (directivesOf(component)?'<div class="module-stat" title="Install size of classes its own rules keep, in this component and in others. Zero means its rules do not make the app bigger.">'+
+      '<span class="module-stat-label">Keeps</span><span class="module-size">'+formatBytes(pinnedByOwn(component))+'</span></div>':'')+
+    (reach&&reach.othersKept.bytes?'<div class="module-stat" title="Install size of this component’s classes that only other components’ rules keep.">'+
+      '<span class="module-stat-label">Kept by others</span><span class="module-size">'+formatBytes(reach.othersKept.bytes)+'</span></div>':'')+
     '<span class="expand-icon" id="icon-'+id+'">&#9660;</span></div></div>'+
     '<div class="module-details">'+
+    renderVerdict(component)+
     renderReach(reach)+
     (flags.length?'<div class="flag-list" style="margin-bottom:15px">'+flags.map(flagChip).join('')+'</div>':'')+
     rules.map(renderRuleFile).join('')+
     '</div></div>';
+}
+
+// What the rules a component ships keep, in itself and in other components.
+function pinnedByOwn(c){
+  var cost=culpritCost[c.name];
+  return (c.proguardReach?c.proguardReach.ownKept.bytes:0)+(cost?cost.kept:0);
+}
+
+// The card in two sentences: what this component's rules cost the app, and what others' rules
+// cost this component. A directive count alone says neither.
+function renderVerdict(c){
+  var n=directivesOf(c);
+  var reach=c.proguardReach;
+  var lines=[];
+  if(n){
+    var own=pinnedByOwn(c);
+    lines.push(own
+      ?'Its '+n+' '+plural(n,'directive')+' keep '+formatBytes(own)+' of the app.'
+      :'Its '+n+' '+plural(n,'directive')+' keep no class, so they add no size to the app.');
+  }
+  if(reach&&reach.othersKept.bytes){
+    var top=reach.affectedBy[0];
+    lines.push('Other components’ rules keep '+formatBytes(reach.othersKept.bytes)+' ('+shareText(reach.othersKept.bytes,reach.bytes)+
+      ') of it'+(top&&top.onlyTheirs.bytes?', most of it '+esc(top.source)+' ('+formatBytes(top.onlyTheirs.bytes)+' alone)':'')+'.');
+  }
+  return lines.length?'<div class="pg-verdict">'+lines.join(' ')+'</div>':'';
 }
 
 // How much of a component the rules pin, by install size of its classes, split by who pinned
