@@ -9,6 +9,7 @@ import com.kibotu.ruler.model.RuleFlag
 import com.kibotu.ruler.model.RuleImpact
 import com.kibotu.ruler.model.RuleMatch
 import com.kibotu.ruler.model.RuleScope
+import java.io.File
 
 /**
  * Works out which classes of a component the rules of other components reach, and names the
@@ -41,10 +42,12 @@ class ProguardAnalyzer {
         val pins: Boolean,
         val patterns: List<Pattern>,
         val excluded: List<Regex>,
+        /** The classes R8 reports the rule matched. When set, they replace [patterns]. */
+        val exact: Set<String>? = null,
         /** Whether matching no class proves the directive does nothing in this app. */
         val canBeDead: Boolean,
     ) {
-        fun matches(name: String) =
+        fun matches(name: String) = if (exact != null) name in exact else
             patterns.any { name.startsWith(it.prefix) && it.regex.matches(name) } && excluded.none { it.matches(name) }
     }
 
@@ -68,21 +71,41 @@ class ProguardAnalyzer {
         rules: Map<String, List<ProguardRuleFile>>,
         app: String? = null,
         features: Collection<AppFile> = emptyList(),
+        keepRadiusFile: File? = null,
+    ): Analysis = analyze(files, rules, app, features, keepRadiusFile?.let(KeepRadiusParser::parse))
+
+    /**
+     * @param keepRadius What R8 reports it kept. Where it covers a rule, it replaces the name
+     *  matching, and it names every rule that keeps a class, so "only theirs" counts the ones the
+     *  rule files cannot show: AGP's defaults and the rules it generates.
+     */
+    internal fun analyze(
+        files: Map<String, List<AppFile>>,
+        rules: Map<String, List<ProguardRuleFile>>,
+        app: String?,
+        features: Collection<AppFile>,
+        keepRadius: KeepRadius?,
     ): Analysis {
-        val directives = rules.flatMap { (source, files) -> directivesOf(source, files) }
-        if (directives.isEmpty()) return Analysis(rules, emptyMap())
+        val heuristic = rules.flatMap { (source, files) -> directivesOf(source, files) }
+        val applied = keepRadius?.let { appliedOf(it, rules) }
+        // What R8 does not report is either a rewrite, which it has no radius for, or ignored.
+        val directives = if (applied == null) heuristic else
+            applied.directives + heuristic.filter { (it.source to normalized(it.text)) !in applied.known }
+        if (heuristic.isEmpty() && applied?.directives.isNullOrEmpty()) return Analysis(rules, emptyMap())
 
         val classesOf = files.mapValues { (_, files) -> files.filter { it.type == FileType.CLASS } }
         val matched = matchedOf(directives, classesOf)
         val hit = matched.mapTo(HashSet(), Match::directive)
         val featureClasses = features.filter { it.type == FileType.CLASS }
-        val dead = directives.filter { directive ->
-            directive.canBeDead && directive !in hit && featureClasses.none { directive.matches(it.name) }
+        // R8 knows which of its rules matched nothing at all; without it, the app has to show it.
+        val dead = heuristic.filter { directive ->
+            directive.canBeDead && featureClasses.none { directive.matches(it.name) } &&
+                if (applied == null) directive !in hit else (directive.source to normalized(directive.text)) in applied.empty
         }
         val attributed = matched.filter { it.target != app }
         return Analysis(
             rules = flagged(rules, attributed.filter { it.directive.source != app }, dead),
-            reach = reached(attributed, classesOf),
+            reach = reached(attributed, classesOf, applied),
         )
     }
 
@@ -120,7 +143,11 @@ class ProguardAnalyzer {
             }
         }
 
-    private fun reached(matched: List<Match>, classesOf: Map<String, List<AppFile>>): Map<String, ProguardReach> =
+    private fun reached(
+        matched: List<Match>,
+        classesOf: Map<String, List<AppFile>>,
+        applied: Applied?,
+    ): Map<String, ProguardReach> =
         matched.groupBy { it.target }.mapNotNull { (target, ofTarget) ->
             val (foreign, ofOwn) = ofTarget.partition { it.from(target) }
             val own = ofOwn.kept()
@@ -131,11 +158,11 @@ class ProguardAnalyzer {
                 bytes = classes.sumOf(AppFile::installSize),
                 ownKept = own.pinned(),
                 othersKept = (foreign.kept() - own).pinned(),
-                affectedBy = affectedBy(foreign, own),
+                affectedBy = affectedBy(foreign, own, applied),
             )
         }.toMap()
 
-    private fun affectedBy(foreign: List<Match>, own: Set<AppFile>): List<RuleImpact> {
+    private fun affectedBy(foreign: List<Match>, own: Set<AppFile>, applied: Applied?): List<RuleImpact> {
         val bySource = foreign.groupBy { it.directive.source }
         val keptBy = bySource.mapValues { (_, matches) -> matches.kept() }
         val keepers = keptBy.values.flatten().groupingBy { it }.eachCount()
@@ -145,7 +172,7 @@ class ProguardAnalyzer {
                 source = source,
                 classes = matches.flatMap(Match::classes).toSet().size,
                 kept = kept.pinned(),
-                onlyTheirs = kept.filter { it !in own && keepers[it] == 1 }.toSet().pinned(),
+                onlyTheirs = kept.filter { it !in own && soleKeeper(it, source, keepers, applied) }.toSet().pinned(),
                 rules = matches.groupBy { it.directive.text }
                     .map { (text, ofText) ->
                         RuleMatch(text, ofText.flatMap(Match::classes).toSet().size, ofText.kept().sumOf(AppFile::installSize))
@@ -154,6 +181,61 @@ class ProguardAnalyzer {
             )
         }.sortedWith(compareByDescending<RuleImpact> { it.onlyTheirs.bytes }.thenByDescending { it.kept.bytes })
     }
+
+    /** Whether [source] is the only one keeping [file]: by R8's word where it has one, else by the rules matched. */
+    private fun soleKeeper(file: AppFile, source: String, keepers: Map<AppFile, Int>, applied: Applied?): Boolean {
+        val keptBy = applied?.keepers?.get(file.name) ?: return keepers[file] == 1
+        return keptBy.isNotEmpty() && keptBy.all { applied.sourceOf[it] == source }
+    }
+
+    /** The rules R8 reports, as directives of the sources whose rule files hold them. */
+    private class Applied(
+        val directives: List<Directive>,
+        /** Source and normalized text of every rule R8 reports, to drop what the name matching guessed. */
+        val known: Set<Pair<String, String>>,
+        /** The same, for the rules that matched no class, field or method. */
+        val empty: Set<Pair<String, String>>,
+        val keepers: Map<String, Set<Int>>,
+        /** The source of each rule R8 reports, where one of the given rule files holds it. */
+        val sourceOf: Map<Int, String>,
+    )
+
+    private fun appliedOf(radius: KeepRadius, rules: Map<String, List<ProguardRuleFile>>): Applied {
+        // A rule R8 names without a Maven coordinate is found by its text and line instead.
+        val located = HashMap<Pair<String, Int>, MutableSet<Pair<String, Int>>>()
+        rules.forEach { (source, files) ->
+            files.forEachIndexed { index, file ->
+                RuleParser.parse(file.content).forEach { located.getOrPut(normalized(it.directive) to it.line, ::HashSet).add(source to index) }
+            }
+        }
+        val directives = mutableListOf<Directive>()
+        val known = HashSet<Pair<String, String>>()
+        val empty = HashSet<Pair<String, String>>()
+        val sourceOf = HashMap<Int, String>()
+        radius.rules.forEach { rule ->
+            val text = normalized(rule.text)
+            val place = located[text to rule.line]?.singleOrNull()
+            val source = rule.coordinate?.takeIf { it in rules } ?: place?.first ?: return@forEach
+            sourceOf[rule.id] = source
+            known += source to text
+            if (rule.classes.isEmpty() && rule.fields == 0 && rule.methods == 0) empty += source to text
+            if (rule.classes.isEmpty()) return@forEach
+            directives += Directive(
+                source = source,
+                file = place?.takeIf { it.first == source }?.second ?: -1,
+                line = rule.line,
+                text = rule.text.take(MAX_DIRECTIVE),
+                pins = "DONT_SHRINK" in rule.constraints,
+                patterns = emptyList(),
+                excluded = emptyList(),
+                exact = rule.classes,
+                canBeDead = false,
+            )
+        }
+        return Applied(directives, known, empty, radius.keepers, sourceOf)
+    }
+
+    private fun normalized(text: String) = text.replace(WHITESPACE, " ").trim()
 
     /**
      * Flags the directives that reach classes of a component other than the one that ships them,
@@ -193,6 +275,8 @@ class ProguardAnalyzer {
     private fun Set<AppFile>.pinned() = Pinned(size, sumOf(AppFile::installSize))
 
     private companion object {
+        val WHITESPACE = Regex("\\s+")
+
         /** Packages of the runtime, which ships on the device and never in the app. */
         val PLATFORM = listOf(
             "android.", "java.", "javax.", "dalvik.", "libcore.", "sun.", "com.android.internal.",

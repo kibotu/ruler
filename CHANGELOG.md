@@ -11,7 +11,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - A reader for the `configanalyzer.html` that R8 writes next to `mapping.txt`: the rules it applied
   with their file and line, what each one keeps, what it forbids (`DONT_SHRINK`, `DONT_OBFUSCATE`,
-  `DONT_OPTIMIZE`), and every rule that keeps a class. Not used by the report yet.
+  `DONT_OPTIMIZE`), and every rule that keeps a class.
+- The ProGuard analysis uses it when the file is there (AGP 9 with R8). Rules narrowed by `extends`,
+  `implements` or an annotation now count, "only theirs" respects the rules the rule files never
+  show (AGP's defaults and generated rules), and a keep rule is reported as matching nothing when
+  R8 says so. Without the file, the name matching stays in charge.
 
 ### Fixed
 
