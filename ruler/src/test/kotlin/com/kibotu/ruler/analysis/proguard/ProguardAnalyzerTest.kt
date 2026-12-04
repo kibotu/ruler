@@ -340,7 +340,7 @@ class ProguardAnalyzerTest {
         val analysis = analyzer.analyze(files, rules, null, emptyList(), radius)
 
         assertThat(analysis.reach.getValue(":lib").othersKept).isEqualTo(Pinned(1, 10))
-        assertThat(analysis.rules.getValue(core).single().flags!!.map { it.directive })
+        assertThat(analysis.rules.getValue(core).single().flags!!.filter { it.scope == RuleScope.NO_MATCH }.map { it.directive })
             .containsExactly("-keep class com.gone.Empty")
     }
 
@@ -362,9 +362,55 @@ class ProguardAnalyzerTest {
             .containsExactly("-keep class com.example.lib.Foo", "-assumenosideeffects class com.example.lib.**")
     }
 
-    private fun keepRule(id: Int, text: String, coordinate: String?, classes: Set<String>) = KeepRule(
+    @Test
+    fun `R8 also calls a rule dead that keeps members, not classes`() {
+        val core = "com.example:core:1.0"
+        val rules = mapOf(
+            core to listOf(rule("-keepclassmembers class com.gone.** { *; }\n-keep class android.net.Gone")),
+        )
+        val radius = KeepRadius(
+            rules = listOf(
+                keepRule(1, "-keepclassmembers class com.gone.**", core, emptySet()),
+                keepRule(2, "-keep class android.net.Gone", core, emptySet()),
+            ),
+            keepers = emptyMap(),
+        )
+
+        val flags = analyzer.analyze(files, rules, null, emptyList(), radius).rules.getValue(core).single().flags!!
+
+        // The runtime's classes are not in the app, so R8 listing nothing for them proves nothing.
+        assertThat(flags.map { it.line to it.scope }).containsExactly(1 to RuleScope.NO_MATCH)
+    }
+
+    @Test
+    fun `a rule other rules cover is redundant, and says who covers it`() {
+        val core = "com.example:core:1.0"
+        val lib = "com.example:lib:1.0"
+        val rules = mapOf(
+            core to listOf(rule("-keepclassmembers class com.example.lib.Foo { *; }\n-keepclassmembers class com.example.lib.Bar { *; }")),
+            lib to listOf(rule("-keepclassmembers class com.example.lib.** { *; }")),
+        )
+        val radius = KeepRadius(
+            rules = listOf(
+                keepRule(1, "-keepclassmembers class com.example.lib.Foo", core, emptySet(), methods = 2, subsumedBy = setOf(3)),
+                keepRule(2, "-keepclassmembers class com.example.lib.Bar", core, emptySet(), methods = 1),
+                keepRule(3, "-keepclassmembers class com.example.lib.**", lib, emptySet(), methods = 9),
+            ),
+            keepers = emptyMap(),
+        )
+
+        val flags = analyzer.analyze(files, rules, null, emptyList(), radius).rules.getValue(core).single().flags!!
+
+        assertThat(flags.map { it.line to it.scope }).containsExactly(1 to RuleScope.REDUNDANT)
+        assertThat(flags.single().coveredBy).containsExactly(lib)
+    }
+
+    private fun keepRule(
+        id: Int, text: String, coordinate: String?, classes: Set<String>,
+        methods: Int = 0, subsumedBy: Set<Int> = emptySet(),
+    ) = KeepRule(
         id = id, text = text, file = null, coordinate = coordinate, line = id,
-        constraints = setOf("DONT_SHRINK"), classes = classes, fields = 0, methods = 0,
+        constraints = setOf("DONT_SHRINK"), classes = classes, fields = 0, methods = methods, subsumedBy = subsumedBy,
     )
 
     private fun cls(name: String, size: Long) = AppFile(name, FileType.CLASS, size, size)

@@ -36,6 +36,15 @@ class ProguardAnalyzer {
 
     private class Pattern(val prefix: String, val regex: Regex)
 
+    /** A line of a rule file that does nothing, or nothing others do not already do. */
+    private class Spot(
+        val source: String,
+        val file: Int,
+        val line: Int,
+        val text: String,
+        val coveredBy: List<String>? = null,
+    )
+
     private class Directive(
         val source: String,
         val file: Int,
@@ -51,6 +60,8 @@ class ProguardAnalyzer {
         val constraints: Set<String> = emptySet(),
         /** Whether matching no class proves the directive does nothing in this app. */
         val canBeDead: Boolean,
+        /** Whether it names classes of the runtime, which are not in the app and prove nothing. */
+        val platform: Boolean = false,
     ) {
         fun matches(name: String) = if (exact != null) name in exact else
             patterns.any { name.startsWith(it.prefix) && it.regex.matches(name) } && excluded.none { it.matches(name) }
@@ -97,20 +108,25 @@ class ProguardAnalyzer {
         // Rewrites have no radius, and stay.
         val directives = if (applied == null) heuristic else
             applied.directives + heuristic.filter { it.rewrites && (it.source to normalized(it.text)) !in applied.known }
-        if (heuristic.isEmpty() && applied?.directives.isNullOrEmpty()) return Analysis(rules, emptyMap(), applied != null)
+        if (heuristic.isEmpty() && applied?.run { directives.isEmpty() && dead.isEmpty() && redundant.isEmpty() } != false) return Analysis(rules, emptyMap(), applied != null)
 
         val classesOf = files.mapValues { (_, files) -> files.filter { it.type == FileType.CLASS } }
         val matched = matchedOf(directives, classesOf)
         val hit = matched.mapTo(HashSet(), Match::directive)
         val featureClasses = features.filter { it.type == FileType.CLASS }
         // R8 knows which of its rules matched nothing at all; without it, the app has to show it.
-        val dead = heuristic.filter { directive ->
-            directive.canBeDead && featureClasses.none { directive.matches(it.name) } &&
-                if (applied == null) directive !in hit else (directive.source to normalized(directive.text)) in applied.empty
+        val onFeatures = heuristic.filter { directive -> featureClasses.any { directive.matches(it.name) } }
+        val dead = if (applied == null) {
+            heuristic.filter { it.canBeDead && it !in onFeatures && it !in hit }.map { Spot(it.source, it.file, it.line, it.text) }
+        } else {
+            // R8 names every rule that matched nothing, whatever it keeps. What the rule files say
+            // only rules out the ones it cannot see: the runtime's classes and those of features.
+            val unseen = (heuristic.filter { it.platform } + onFeatures).mapTo(HashSet()) { it.source to normalized(it.text) }
+            applied.dead.filter { (it.source to normalized(it.text)) !in unseen }
         }
         val attributed = matched.filter { it.target != app }
         return Analysis(
-            rules = flagged(rules, attributed.filter { it.directive.source != app }, dead),
+            rules = flagged(rules, attributed.filter { it.directive.source != app }, dead, applied?.redundant.orEmpty()),
             reach = reached(attributed, classesOf, applied),
             verified = applied != null,
         )
@@ -137,6 +153,7 @@ class ProguardAnalyzer {
                         // Classes of the platform are not in the app, so a rule naming them proves nothing.
                         canBeDead = rule.pins && !rule.conditional && it.size == rule.patterns.size &&
                             it.none { pattern -> isPlatform(pattern.prefix) },
+                        platform = it.any { pattern -> isPlatform(pattern.prefix) },
                     )
                 }
             }
@@ -206,8 +223,10 @@ class ProguardAnalyzer {
         val directives: List<Directive>,
         /** Source and normalized text of every rule R8 reports, to drop what the name matching guessed. */
         val known: Set<Pair<String, String>>,
-        /** The same, for the rules that matched no class, field or method. */
-        val empty: Set<Pair<String, String>>,
+        /** The rules that matched no class, field or method. */
+        val dead: List<Spot>,
+        /** The rules that match, but that other rules cover entirely. */
+        val redundant: List<Spot>,
         val keepers: Map<String, Set<Int>>,
         /** The source of each rule R8 reports, where one of the given rule files holds it. */
         val sourceOf: Map<Int, String>,
@@ -216,14 +235,20 @@ class ProguardAnalyzer {
     private fun appliedOf(radius: KeepRadius, rules: Map<String, List<ProguardRuleFile>>): Applied {
         // A rule R8 names without a Maven coordinate is found by its text and line instead.
         val located = HashMap<Pair<String, Int>, MutableSet<Pair<String, Int>>>()
+        // Where each source's rule files hold a directive: file and line, to put a flag on the line.
+        val placed = HashMap<Pair<String, String>, MutableList<Pair<Int, Int>>>()
         rules.forEach { (source, files) ->
             files.forEachIndexed { index, file ->
-                RuleParser.parse(file.content).forEach { located.getOrPut(normalized(it.directive) to it.line, ::HashSet).add(source to index) }
+                RuleParser.parse(file.content).forEach {
+                    located.getOrPut(normalized(it.directive) to it.line, ::HashSet).add(source to index)
+                    placed.getOrPut(source to normalized(it.directive), ::ArrayList).add(index to it.line)
+                }
             }
         }
         val directives = mutableListOf<Directive>()
         val known = HashSet<Pair<String, String>>()
-        val empty = HashSet<Pair<String, String>>()
+        val dead = mutableListOf<Spot>()
+        val subsumed = mutableListOf<Pair<Spot, Set<Int>>>()
         val sourceOf = HashMap<Int, String>()
         radius.rules.forEach { rule ->
             val text = normalized(rule.text)
@@ -231,12 +256,16 @@ class ProguardAnalyzer {
             val source = rule.coordinate?.takeIf { it in rules } ?: place?.first ?: return@forEach
             sourceOf[rule.id] = source
             known += source to text
-            if (rule.classes.isEmpty() && rule.fields == 0 && rule.methods == 0) empty += source to text
+            val spots = placed[source to text].orEmpty()
+            val (file, line) = spots.firstOrNull { it.second == rule.line } ?: spots.singleOrNull() ?: (-1 to rule.line)
+            val spot = Spot(source, file, line, rule.text.take(MAX_DIRECTIVE))
+            if (rule.classes.isEmpty() && rule.fields == 0 && rule.methods == 0) dead += spot
+            else if (rule.subsumedBy.isNotEmpty()) subsumed += spot to rule.subsumedBy
             if (rule.classes.isEmpty()) return@forEach
             directives += Directive(
                 source = source,
-                file = place?.takeIf { it.first == source }?.second ?: -1,
-                line = rule.line,
+                file = file,
+                line = line,
                 text = rule.text.take(MAX_DIRECTIVE),
                 pins = "DONT_SHRINK" in rule.constraints,
                 rewrites = false,
@@ -247,7 +276,12 @@ class ProguardAnalyzer {
                 canBeDead = false,
             )
         }
-        return Applied(directives, known, empty, radius.keepers, sourceOf)
+        val labels = radius.rules.associate { it.id to (sourceOf[it.id] ?: it.file?.substringAfterLast('/')?.trimEnd(')')) }
+        val redundant = subsumed.map { (spot, by) ->
+            val names = by.mapNotNull { labels[it] }.map { if (it == spot.source) "itself" else it }.distinct()
+            Spot(spot.source, spot.file, spot.line, spot.text, names.ifEmpty { null })
+        }
+        return Applied(directives, known, dead, redundant, radius.keepers, sourceOf)
     }
 
     private fun normalized(text: String) = text.replace(WHITESPACE, " ").trim()
@@ -261,12 +295,14 @@ class ProguardAnalyzer {
     private fun flagged(
         rules: Map<String, List<ProguardRuleFile>>,
         matched: List<Match>,
-        dead: List<Directive>,
+        dead: List<Spot>,
+        redundant: List<Spot>,
     ): Map<String, List<ProguardRuleFile>> {
         val cross = matched.filter { it.from(it.target) }
             .sortedWith(compareByDescending<Match> { it.kept.sumOf(AppFile::installSize) }.thenByDescending { it.classes.size })
             .groupBy { it.directive.source }
         val deadBySource = dead.groupBy { it.source }
+        val redundantBySource = redundant.groupBy { it.source }
         return rules.mapValues { (source, files) ->
             files.mapIndexed { index, file ->
                 val proven = cross[source].orEmpty().filter { it.directive.file == index }
@@ -276,9 +312,14 @@ class ProguardAnalyzer {
                     } +
                     deadBySource[source].orEmpty().filter { it.file == index }
                         .map { RuleFlag(it.line, it.text, RuleScope.NO_MATCH) }
-                if (proven.isEmpty()) return@mapIndexed file
-                val lines = proven.map(RuleFlag::line).toSet()
-                file.copy(flags = (file.flags.orEmpty().filterNot { it.line in lines } + proven).sortedBy(RuleFlag::line))
+                // A rule that costs something outranks one that merely repeats others.
+                val taken = proven.map(RuleFlag::line).toSet()
+                val repeated = redundantBySource[source].orEmpty().filter { it.file == index && it.line !in taken }
+                    .map { RuleFlag(it.line, it.text, RuleScope.REDUNDANT, coveredBy = it.coveredBy) }
+                val all = proven + repeated
+                if (all.isEmpty()) return@mapIndexed file
+                val lines = all.map(RuleFlag::line).toSet()
+                file.copy(flags = (file.flags.orEmpty().filterNot { it.line in lines } + all).sortedBy(RuleFlag::line))
             }
         }
     }
