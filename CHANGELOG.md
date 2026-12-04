@@ -16,6 +16,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `implements` or an annotation now count, "only theirs" respects the rules the rule files never
   show (AGP's defaults and generated rules), and a keep rule is reported as matching nothing when
   R8 says so. Without the file, the name matching stays in charge.
+- `proguardVerifiedByR8` in the JSON report, and a note in the ProGuard tab that says which of the
+  two the numbers come from.
 
 ### Fixed
 
