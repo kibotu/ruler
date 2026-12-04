@@ -111,4 +111,8 @@ class SizeAnalysis(
         val file = config.ownershipFile ?: return null
         return OwnershipInfo(OwnershipFileParser().parse(file), config.defaultOwner)
     }
+
+    private companion object {
+        const val KEEP_RADIUS_FILE = "configanalyzer.html"
+    }
 }
