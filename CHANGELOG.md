@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The top of the ProGuard tab leads with what matters for size and dependency control. Three cards:
+  install size pinned only by other components' rules (with its share of the app and an
+  external/internal split), dead rules, and how many internal and external components ship rules.
+  Three top-3 lists: external pinners, internal pinners with their teams, and what needs a look
+  (global switches first). The directive count is gone.
+- "Cross-dependency rules" is now "Who pins your code": a bar of the code R8 keeps by its own
+  component's rules, by other components' rules, and not by name; the ranking shows Internal and
+  owner badges and expands past eight rows; internal components are also ranked by owning team.
+- Dead rules are listed next to the global options, and the worst offenders come first.
+
 ## [4.2.0] - 2026-12-04
 
 ### Added
