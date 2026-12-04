@@ -1170,16 +1170,16 @@ function culpritsOf(targets){
   targets.forEach(function(c){
     if(!c.proguardReach)return;
     c.proguardReach.affectedBy.forEach(function(i){
-      var e=byName[i.source]||(byName[i.source]={name:i.source,kept:0,only:0,targets:0,rules:{}});
+      var e=byName[i.source]||(byName[i.source]={name:i.source,kept:0,only:0,targets:0,rules:{},constraints:{}});
       e.kept+=i.kept.bytes;
       e.only+=i.onlyTheirs.bytes;
       e.targets++;
-      i.rules.forEach(function(r){e.rules[r.directive]=(e.rules[r.directive]||0)+r.bytes;});
+      i.rules.forEach(function(r){e.rules[r.directive]=(e.rules[r.directive]||0)+r.bytes;e.constraints[r.directive]=r.constraints;});
     });
   });
   return Object.keys(byName).map(function(name){
     var e=byName[name];
-    e.rules=Object.keys(e.rules).map(function(d){return {directive:d,bytes:e.rules[d]};})
+    e.rules=Object.keys(e.rules).map(function(d){return {directive:d,bytes:e.rules[d],constraints:e.constraints[d]};})
       .sort(function(a,b){return b.bytes-a.bytes;});
     return e;
   }).sort(function(a,b){return b.only-a.only||b.kept-a.kept;});
@@ -1292,7 +1292,8 @@ function keptText(kept,only){
   return 'keeps '+formatBytes(kept)+(only?', '+formatBytes(only)+' of it alone':', all shared');
 }
 function ruleChip(r){
-  return '<code title="'+esc(r.directive)+'">'+esc(r.directive)+(r.bytes?' <b>'+formatBytes(r.bytes)+'</b>':'')+'</code>';
+  var forbids=(r.constraints||[]).map(function(c){return {DONT_SHRINK:'shrinking',DONT_OBFUSCATE:'obfuscating',DONT_OPTIMIZE:'optimizing'}[c]||c;});
+  return '<code title="'+esc(r.directive+(forbids.length?'\nR8 may not do: '+forbids.join(', '):''))+'">'+esc(r.directive)+(r.bytes?' <b>'+formatBytes(r.bytes)+'</b>':'')+'</code>';
 }
 
 // Each card tells the rule story of one component: how far other libraries' rules reach into it,

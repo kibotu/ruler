@@ -21,6 +21,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The rules of project modules. They are declared in build files and never packaged, so they were
   invisible. R8 names the file each rule came from; a file in a module's directory is read as that
   module's rules, with the same flags as a dependency's.
+- What a keep rule forbids R8 to do (`constraints` on a rule match in the JSON report), shown in the
+  tooltip of the rule in the ProGuard tab.
 - `proguardVerifiedByR8` in the JSON report, and a note in the ProGuard tab that says which of the
   two the numbers come from.
 
