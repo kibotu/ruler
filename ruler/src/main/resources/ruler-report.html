@@ -21,7 +21,19 @@ header p{opacity:.9;font-size:14px}
 .summary-card h3{font-size:14px;color:#666;margin-bottom:10px;text-transform:uppercase;letter-spacing:.5px}
 .summary-card .value{font-size:28px;font-weight:bold;color:#333}
 .summary-card .label{font-size:11px;color:#999;margin-top:5px}
-#proguardSummary{grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
+#proguardSummary{grid-template-columns:repeat(auto-fit,minmax(220px,1fr));border-bottom:0;padding-bottom:20px}
+.pg-tops{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px;padding:0 30px 30px;background:#f8f9fa;border-bottom:1px solid #e0e0e0}
+.pg-top{background:#fff;padding:20px;border-radius:8px;box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.pg-top h3{font-size:14px;color:#666;margin-bottom:6px;text-transform:uppercase;letter-spacing:.5px}
+.pg-top .hint{font-size:11px;color:#999;margin-bottom:6px}
+.pg-top .none{font-size:13px;color:#2e7d32;padding:10px 0}
+.top-row{padding:8px 0;border-top:1px solid #eee;font-size:13px}
+.top-row:first-of-type{border-top:0}
+.top-line{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.top-name{display:flex;align-items:center;gap:6px;min-width:0}
+.top-name .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;color:#2d3748}
+.top-line>span:last-child{white-space:nowrap;color:#666}
+.top-more{font-size:11px;color:#666;margin-top:6px}
 .summary-card.ok{border-left:4px solid #2e7d32}
 .summary-card.warn{border-left:4px solid #f39c12}
 .summary-card.bad{border-left:4px solid #c62828}
@@ -309,6 +321,7 @@ select{padding:10px 15px;border:1px solid #ddd;border-radius:4px;font-size:14px;
 
   <div id="proguard" class="tab-content">
     <div class="summary" id="proguardSummary"></div>
+    <div class="pg-tops" id="proguardTops"></div>
     <div class="controls">
       <div class="filter-chips" id="proguardFilters">
         <div class="filter-chip active" data-filter="internal">Internal</div>
@@ -1253,31 +1266,21 @@ function renderProguardTab(){
   var dead=withRules.reduce(function(s,c){return s+deadRules(c);},0);
   var deadComps=withRules.filter(function(c){return deadRules(c)>0;}).length;
   var issues=withRules.filter(function(c){return flagsOf(c.proguardRules).length||deadRules(c);});
-  var switches=withRules.filter(function(c){return offSwitchesOf(c).length;});
   var reclaim=all.reduce(function(s,e){return s+e.only;},0);
   var reclaimInt=all.filter(function(e){return sourceIsInternal(e.name);}).reduce(function(s,e){return s+e.only;},0);
-  var top=all.length&&all[0].only?all[0]:null;
   var internal=report.components.filter(isInternal);
   var internalWith=withRules.filter(isInternal).length;
-  var flaggedCount=withRules.filter(function(c){return flagsOf(c.proguardRules).length;}).length;
   var card=function(cls,title,value,label,sub,valueCls,tip){
     return '<div class="summary-card '+cls+'"'+(tip?' title="'+esc(tip)+'"':'')+'><h3>'+title+'</h3><div class="value'+(valueCls?' '+valueCls:'')+'">'+value+'</div>'+
       '<div class="label">'+label+'</div>'+(sub?'<div class="sub">'+sub+'</div>':'')+'</div>';
   };
+  renderTops(all,issues);
   document.getElementById('proguardSummary').innerHTML=
     card(reclaim?'warn':'ok','Pinned by other components',formatBytes(reclaim),
       reclaim?shareText(reclaim,report.installSize)+' of install size that R8 keeps only because of another component\u2019s rules'+
         (report.proguardVerifiedByR8?', by R8\u2019s account':', at most')
         :'Nothing is kept only because of another component\u2019s rules',
       reclaim?'External '+formatBytes(reclaim-reclaimInt)+' \u00b7 Internal '+formatBytes(reclaimInt):'')+
-    card(top?'warn':'ok','Biggest pinner',top?esc(top.name):'None',
-      top?'keeps '+formatBytes(top.only)+' alone across '+top.targets+' '+plural(top.targets,'component'):'No component\u2019s rules reach into another',
-      top&&sourceIsInternal(top.name)?'Internal \u2014 one for you to fix':top?'External \u2014 upgrade, replace or ignore its rules':'',
-      top?'name':'',top?top.name:'')+
-    card(switches.length?'bad':flaggedCount?'warn':'ok','Needs a look',flaggedCount,
-      switches.length?switches.length+' '+plural(switches.length,'component')+' turn'+(switches.length===1?'s':'')+' off shrinking, obfuscation or optimization app-wide'
-        :flaggedCount?'ship global options or broad keeps':'No global options or broad keeps',
-      switches.length?switches.slice(0,2).map(function(c){return esc(c.name);}).join(', ')+(switches.length>2?' +'+(switches.length-2):''):'')+
     card(dead?'warn':'ok','Dead rules',dead,
       dead?'keep rules that match no class in this build':'Every keep rule matches something',
       dead?'in '+deadComps+' '+plural(deadComps,'component'):'')+
@@ -1325,6 +1328,50 @@ function renderAnatomy(comps){
     '<span><i class="reach-own"></i>Kept by its own component\u2019s rules '+formatBytes(own)+' ('+shareText(own,total)+')</span>'+
     '<span><i class="reach-others"></i>Kept by other components\u2019 rules '+formatBytes(others)+' ('+shareText(others,total)+')</span>'+
     '<span><i class="none"></i>Not kept by name '+formatBytes(total-own-others)+' ('+shareText(total-own-others,total)+')</span></div>';
+}
+
+// Three short lists the numbers above point at. Pinners are split by who can act: an external
+// library is upgraded, replaced or has its rules ignored, an internal one has a team to ask.
+var TOP_N=3;
+function topRow(name,value,share,badges,below,color){
+  return '<div class="top-row"><div class="top-line"><span class="top-name"><span class="nm" title="'+esc(name)+'">'+esc(name)+'</span>'+(badges||'')+'</span><span>'+value+'</span></div>'+
+    (share!=null?'<div class="impact-track"><div class="impact-only" style="width:'+share+'%;'+(color?'background:'+color:'')+'"></div></div>':'')+
+    (below||'')+'</div>';
+}
+function topPanel(title,hint,rows,total,empty){
+  return '<div class="pg-top"><h3>'+title+'</h3><div class="hint">'+hint+'</div>'+
+    (rows.length?rows.slice(0,TOP_N).join('')+(total>TOP_N?'<div class="top-more">+'+(total-TOP_N)+' more below</div>':'')
+      :'<div class="none">'+empty+'</div>')+'</div>';
+}
+function renderTops(all,issues){
+  var pinners=all.filter(function(e){return e.only>0;});
+  var pinnerPanel=function(title,hint,internal,empty){
+    var list=pinners.filter(function(e){return sourceIsInternal(e.name)===internal;});
+    var top=list.length?list[0].only:0;
+    return topPanel(title,hint,list.map(function(e){
+      return topRow(e.name,formatBytes(e.only),e.only/top*100,internal?sourceBadges(e.name):'');
+    }),list.length,empty);
+  };
+  var sorted=sortIssues(issues);
+  document.getElementById('proguardTops').innerHTML=
+    pinnerPanel('Top external pinners','Install size only their rules keep. Upgrade, replace or ignore the rules.',false,'No external library pins code of another component.')+
+    pinnerPanel('Top internal pinners','Install size only their rules keep. One for the owning team.',true,'No internal component pins code of another component.')+
+    topPanel('Needs a look','Global switches first, then broad keeps and dead rules.',sorted.map(function(c){
+      return topRow(c.name,'',null,(isInternal(c)?' <span class="internal-badge">Internal</span>':''),
+        '<div class="flag-list" style="margin-top:4px">'+issueChips(c)+'</div>');
+    }),sorted.length,'No global options, broad keeps or dead rules.');
+}
+function deadChip(c){
+  var dead=deadRules(c);
+  return dead?'<span class="flag-chip info" data-tip="Keep rules that match no class of this app in this build. Check other variants before deleting.">'+
+    dead+' dead '+plural(dead,'rule')+'</span>':'';
+}
+function issueChips(c){return flagsOf(c.proguardRules).map(flagChip).join('')+deadChip(c);}
+function sortIssues(issues){
+  return issues.slice().sort(function(a,b){
+    return offSwitchesOf(b).length-offSwitchesOf(a).length||
+      flagsOf(b.proguardRules).length-flagsOf(a.proguardRules).length||deadRules(b)-deadRules(a);
+  });
 }
 
 function renderCrossPanel(culprits){
@@ -1454,18 +1501,11 @@ function renderProguardFlags(issues){
     el.innerHTML='<div class="no-data">None found. Nothing in the report disables shrinking, obfuscation or optimization app-wide, and every keep rule matches something.</div>';
     return;
   }
-  issues=issues.slice().sort(function(a,b){
-    return offSwitchesOf(b).length-offSwitchesOf(a).length||
-      flagsOf(b.proguardRules).length-flagsOf(a.proguardRules).length||deadRules(b)-deadRules(a);
-  });
-  el.innerHTML=issues.map(function(c){
-    var dead=deadRules(c);
+  el.innerHTML=sortIssues(issues).map(function(c){
     return '<div class="rule-card"><div class="module-header" style="cursor:default">'+
       '<div class="module-info"><div class="module-name-row">'+esc(c.name)+'</div>'+renderOwnerBadges(c)+
       (isInternal(c)?'<span class="internal-badge">Internal</span>':'')+'</div>'+
-      '<div class="flag-list">'+flagsOf(c.proguardRules).map(flagChip).join('')+
-      (dead?'<span class="flag-chip info" data-tip="Keep rules that match no class of this app in this build. Check other variants before deleting.">'+
-        dead+' dead '+plural(dead,'rule')+'</span>':'')+'</div></div></div>';
+      '<div class="flag-list">'+issueChips(c)+'</div></div></div>';
   }).join('');
 }
 
