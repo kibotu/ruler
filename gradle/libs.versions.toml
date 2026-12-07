@@ -34,7 +34,7 @@ junit-platformLauncher = { module = "org.junit.platform:junit-platform-launcher"
 truth = { module = "com.google.truth:truth", version = "1.4.5" }
 
 [plugins]
-android-application = { id = "com.android.application", version = "9.5.2" }
+android-application = { id = "com.android.application", version = "9.5.3" }
 android-library = { id = "com.android.library", version = "9.5.2" }
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version = "2.4.21" }
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version = "2.4.21" }
