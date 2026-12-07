@@ -1,7 +1,7 @@
 [libraries]
 # Kotlin
 kotlin-gradlePlugin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version = "2.4.21" }
-kotlin-daemonClient = { module = "org.jetbrains.kotlin:kotlin-daemon-client", version = "2.4.21" }
+kotlin-daemonClient = { module = "org.jetbrains.kotlin:kotlin-daemon-client", version = "2.5.0" }
 kotlin-daemonEmbeddable = { module = "org.jetbrains.kotlin:kotlin-daemon-embeddable", version = "2.4.21" }
 
 # Android Gradle Plugin and tools
