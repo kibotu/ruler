@@ -2,8 +2,8 @@
 maintenance for over a year. This fork keeps the Android size analysis workflow alive and
 replaces the multi-module Kotlin/React frontend with a single HTML template — the same
 approach as [Caliper][caliper], its iOS equivalent, whose report format it matches.
-Against upstream, the analysis runs faster and, measured on a medium-sized app, the HTML
-report is about two thirds smaller and renders faster.
+Against upstream, the analysis runs faster and, on the one medium-sized app we measured, the
+HTML report came out about two thirds smaller and rendered faster. Your numbers will differ.
 
 <img src="docs/logo.png" width="50%" />
 
@@ -121,7 +121,8 @@ tasks.configureEach {
 }
 ```
 
-Requires JDK 21+. Built and tested against Gradle 9.9.2 and Android Gradle Plugin 9.5.2.
+Requires JDK 21+. Built and tested against Gradle 9.9.2 and Android Gradle Plugin 9.5.2. Older AGP
+versions are not tested, so if you run one and it works (or doesn't), please open an issue.
 
 > **Resolving the plugin.** The snippet above resolves from the Gradle Plugin Portal. To take
 > it from Maven Central instead, add `mavenCentral()` to `pluginManagement.repositories` in
@@ -390,6 +391,10 @@ License
 -------
 
 Apache License 2.0. See [LICENSE](LICENSE).
+
+Ruler started as [Spotify's Ruler][upstream] and still builds on its analysis core: APK parsing,
+attribution, and the Gradle task wiring. The ProGuard analysis, ownership view, and HTML report
+are new in this fork. [NOTICE](NOTICE) carries the original attribution.
 
  [bloaty]: https://github.com/google/bloaty
  [upstream]: https://github.com/spotify/ruler

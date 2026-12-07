@@ -60,10 +60,7 @@ ruler {
 }
 
 tasks.named("check").configure {
-    dependsOn("analyzeDebugBundle")
-    if (project.findProperty("skipReleaseAnalysis") != "true") {
-        dependsOn("analyzeReleaseBundle")
-    }
+    dependsOn("analyzeDebugBundle", "analyzeReleaseBundle")
 }
 
 kotlin {

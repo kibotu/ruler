@@ -74,7 +74,8 @@ class ApkCreator(private val androidSdkDir: File? = null) {
     }
 
     /** Signs with Ruler's own debug key so that bundletool writes the /META-INF entries that the APKs
-     *  from the Play Store also have. Without them the measured size is too small. */
+     *  from the Play Store also have. Without them the measured size is too small. The key is public
+     *  on purpose and protects nothing: the APKs are measured, never installed or shipped. */
     private fun debugSigningConfiguration(): SigningConfiguration {
         val keystore = checkNotNull(javaClass.classLoader.getResourceAsStream(KEYSTORE_RESOURCE)) {
             "Unable to load $KEYSTORE_RESOURCE"
@@ -94,7 +95,10 @@ class ApkCreator(private val androidSdkDir: File? = null) {
     private fun parseSplitApkDirectory(targetDir: File): Map<String, List<File>> {
         val result = BuildApksResult.parseFrom(targetDir.resolve("toc.pb").readBytes())
         // Ruler targets one device, so bundletool produces exactly one variant.
-        val variant = result.variantList.single()
+        val variant = checkNotNull(result.variantList.singleOrNull()) {
+            "Expected one APK variant for the device spec, bundletool built ${result.variantList.size}. " +
+                "Check ruler { abi, locale, screenDensity, sdkVersion } against the bundle."
+        }
 
         return variant.apkSetList.associate { apkSet ->
             apkSet.moduleMetadata.name to apkSet.apkDescriptionList.map { targetDir.resolve(it.path) }

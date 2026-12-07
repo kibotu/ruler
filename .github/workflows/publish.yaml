@@ -33,13 +33,20 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v6
 
+      # Same checks as CI, on the commit that carries the tag.
       - name: Build with Gradle
         run: ./gradlew :ruler:build -Pversion=${{ needs.version.outputs.version }} --no-configuration-cache --no-daemon --stacktrace
 
+      - name: Analyze the sample app
+        run: ./gradlew -p sample check --stacktrace
+
+  # Central cannot be undone, so it goes first and the Plugin Portal only follows a success.
+  # `release` is a GitHub environment: add required reviewers to it to gate every release.
   publish-maven-central:
     needs: [version, build]
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    environment: release
     env:
       SONATYPE_USERNAME: ${{ secrets.MAVEN_CENTRAL_USER_NAME }}
       SONATYPE_PASSWORD: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
@@ -59,9 +66,10 @@ jobs:
         run: ./gradlew publishToSonatype closeAndReleaseSonatypeStagingRepository -Pversion=${{ needs.version.outputs.version }} --no-configuration-cache --no-daemon --stacktrace
 
   publish-gradle-portal:
-    needs: [version, build]
+    needs: [version, publish-maven-central]
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    environment: release
     env:
       GRADLE_PUBLISH_KEY: ${{ secrets.GRADLE_PUBLISH_KEY }}
       GRADLE_PUBLISH_SECRET: ${{ secrets.GRADLE_PUBLISH_SECRET }}

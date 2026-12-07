@@ -3,8 +3,12 @@ package com.kibotu.ruler.analysis.bloaty
 import com.kibotu.ruler.analysis.apk.ApkEntry
 import java.io.File
 import java.io.IOException
+import java.util.concurrent.TimeUnit
 
 private const val CSV_COLUMNS = 3
+
+/** Bloaty is slow on huge libraries, but a hung process must not hang the build. */
+private const val TIMEOUT_MINUTES = 5L
 
 /** Reads native library size per compile unit with the Bloaty CLI. */
 class Bloaty(path: String? = null) {
@@ -19,34 +23,45 @@ class Bloaty(path: String? = null) {
         val bloaty = executable ?: return emptyList()
         if (debugFile == null) return emptyList()
 
-        val library = File.createTempFile("native-lib", ".so").apply {
-            deleteOnExit()
-            writeBytes(bytes)
-        }
-
-        return run(
-            bloaty,
-            "--debug-file=${debugFile.absolutePath}",
-            library.absolutePath,
-            "-d", "compileunits",
-            "-n", "0",
-            "--csv",
-        ).mapNotNull { line ->
-            val columns = line.split(",")
-            if (columns.size != CSV_COLUMNS) return@mapNotNull null
-            val size = columns.last().toLongOrNull() ?: return@mapNotNull null
-            ApkEntry.Default(columns.first().substringAfter("../.."), size, size)
+        val library = File.createTempFile("native-lib", ".so")
+        try {
+            library.writeBytes(bytes)
+            return run(
+                bloaty,
+                "--debug-file=${debugFile.absolutePath}",
+                library.absolutePath,
+                "-d", "compileunits",
+                "-n", "0",
+                "--csv",
+            ).mapNotNull { line ->
+                val columns = line.split(",")
+                if (columns.size != CSV_COLUMNS) return@mapNotNull null
+                val size = columns.last().toLongOrNull() ?: return@mapNotNull null
+                ApkEntry.Default(columns.first().substringAfter("../.."), size, size)
+            }
+        } finally {
+            library.delete()
         }
     }
 
-    /** Merges stderr into stdout so that a chatty command cannot fill the error pipe and block. */
+    /**
+     * Merges stderr into stdout so that a chatty command cannot fill the error pipe and block.
+     * Output is read on another thread, so the timeout also covers a command that never closes it.
+     */
     private fun run(vararg command: String): List<String> = try {
         val process = ProcessBuilder(*command)
             .redirectErrorStream(true)
             .start()
-        val output = process.inputStream.bufferedReader().use { it.readLines() }
-        process.waitFor()
-        output
+        var output = emptyList<String>()
+        val reader = Thread { output = process.inputStream.bufferedReader().use { it.readLines() } }
+            .apply { isDaemon = true; start() }
+        if (process.waitFor(TIMEOUT_MINUTES, TimeUnit.MINUTES)) {
+            reader.join()
+            output
+        } else {
+            process.destroyForcibly() // Bloaty analysis is optional, so a stuck run counts as none.
+            emptyList()
+        }
     } catch (_: IOException) {
         emptyList() // The command is not on this machine. Bloaty analysis is optional.
     }

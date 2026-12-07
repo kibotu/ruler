@@ -6,6 +6,7 @@ import com.kibotu.ruler.analysis.AppInfo
 import com.kibotu.ruler.analysis.DeviceSpec
 import com.kibotu.ruler.analysis.proguard.KeepRadiusParser
 import com.kibotu.ruler.analysis.proguard.ProguardRuleExtractor
+import com.kibotu.ruler.analysis.proguard.RuleArchive
 import com.kibotu.ruler.analysis.verification.VerificationConfig
 import com.kibotu.ruler.report.HtmlReporter
 import com.kibotu.ruler.report.JsonReporter
@@ -44,6 +45,7 @@ class RulerPlugin : Plugin<Project> {
                     val entryParser = EntryParser()
                     entryParser.parse(variant.runtimeConfiguration).forEach(task.dependencyEntries::put)
                     task.ruleArchives.set(entryParser.ruleArchives(variant.runtimeConfiguration))
+                    task.ruleArchiveFiles.from(task.ruleArchives.map { archives -> archives.map(RuleArchive::file) })
                     // AGP's default files come out of a task the variant's list carries no dependency
                     // on, and they are not the app's to change, so they are no input at all.
                     task.appRuleFiles.set(

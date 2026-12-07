@@ -20,6 +20,7 @@ import org.gradle.api.provider.ListProperty
 import org.gradle.api.provider.MapProperty
 import org.gradle.api.provider.Property
 import org.gradle.api.tasks.CacheableTask
+import org.gradle.api.tasks.Classpath
 import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.InputDirectory
 import org.gradle.api.tasks.InputFile
@@ -40,11 +41,14 @@ abstract class RulerTask : DefaultTask() {
 
     /**
      * The dependency archives whose bundled ProGuard rules are reported. An input value rather
-     * than an input file collection, since it is a component-to-file mapping; the archives live
-     * in the immutable dependency cache, so their content is addressed by their versioned path.
+     * than an input file collection, since it is a component-to-file mapping. [ruleArchiveFiles]
+     * adds their content, since a path alone goes stale for SNAPSHOTs and local files.
      */
     @get:Input
     abstract val ruleArchives: ListProperty<RuleArchive>
+
+    @get:Classpath
+    abstract val ruleArchiveFiles: ConfigurableFileCollection
 
     /** The `proguardFiles` of the variant, reported as the app's own rules. */
     @get:InputFiles
