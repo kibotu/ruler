@@ -37,7 +37,7 @@ truth = { module = "com.google.truth:truth", version = "1.4.5" }
 android-application = { id = "com.android.application", version = "9.5.2" }
 android-library = { id = "com.android.library", version = "9.5.2" }
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version = "2.4.21" }
-kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version = "2.4.21" }
+kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version = "2.5.0" }
 pluginPublish = { id = "com.gradle.plugin-publish", version = "2.2.1" }
 shadow = { id = "com.gradleup.shadow", version = "9.6.1" }
 nexusPublish = { id = "io.github.gradle-nexus.publish-plugin", version = "2.0.0" }
