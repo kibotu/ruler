@@ -140,6 +140,7 @@ abstract class RulerTask : DefaultTask() {
             ),
             dependencyEntries = dependencyEntries.get().values.flatten(),
             proguardRules = proguardRules(),
+            archiveClasses = ProguardRuleExtractor().classesOf(ruleArchives.get()),
             mappingFile = mappingFile.asFile.orNull,
             resourceMappingFile = resourceMappingFile.asFile.orNull,
             unstrippedNativeFiles = unstrippedNativeFiles.get().map(RegularFile::getAsFile),

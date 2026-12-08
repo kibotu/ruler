@@ -7,7 +7,9 @@ import com.kibotu.ruler.analysis.proguard.ProguardAnalyzer
 import com.kibotu.ruler.model.AppComponent
 import com.kibotu.ruler.model.AppFile
 import com.kibotu.ruler.model.AppReport
+import com.kibotu.ruler.model.ClassSurvival
 import com.kibotu.ruler.model.DynamicFeature
+import com.kibotu.ruler.model.FileType
 import com.kibotu.ruler.model.Measurable
 import com.kibotu.ruler.model.ProguardRuleFile
 import java.io.File
@@ -26,6 +28,7 @@ class ReportBuilder {
         appProjectPath: String? = null,
         proguardRules: Map<String, List<ProguardRuleFile>> = emptyMap(),
         keepRadiusFile: File? = null,
+        archiveClasses: Map<String, Set<String>> = emptyMap(),
     ): AppReport {
         val allFiles = components.values.flatten()
         val proguard = ProguardAnalyzer().analyze(
@@ -62,6 +65,7 @@ class ReportBuilder {
                     },
                     proguardRules = proguard.rules[component.name]?.ifEmpty { null },
                     proguardReach = proguard.reach[component.name],
+                    classSurvival = survival(archiveClasses[component.name], files),
                 )
             }.sortedWith(largestFirst),
             proguardVerifiedByR8 = proguard.verified,
@@ -103,5 +107,12 @@ class ReportBuilder {
 
     companion object {
         const val APP_OWNER = "App"
+    }
+
+    /** Null without archive classes, as for a module whose classes are not packaged, or for a component with none. */
+    private fun survival(shipped: Set<String>?, files: List<AppFile>): ClassSurvival? {
+        if (shipped.isNullOrEmpty()) return null
+        val inApp = files.asSequence().filter { it.type == FileType.CLASS }.map { it.name }.toSet()
+        return ClassSurvival(shipped.size, shipped.count { it in inApp })
     }
 }

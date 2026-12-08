@@ -35,6 +35,18 @@ data class RuleFlag(
     val targets: List<String>? = null,
     /** Who else keeps everything the directive does. Only set on a [RuleScope.REDUNDANT]. */
     val coveredBy: List<String>? = null,
+    /** The rules that do all of it, most of the work first. Only set on a [RuleScope.REDUNDANT]. */
+    val coveredByRules: List<CoveringRule>? = null,
+)
+
+/** A rule that already does what another one does. */
+@Serializable
+data class CoveringRule(
+    val directive: String,
+    /** The component whose file holds it, `itself` for the same one, or the file R8 names. */
+    val source: String?,
+    /** 1-based line in that file. */
+    val line: Int,
 )
 
 @Serializable
@@ -68,12 +80,28 @@ data class ProguardReach(
     val ownKept: Pinned,
     /** Classes kept by a keep rule of another component, and not by its own. */
     val othersKept: Pinned,
+    /** Members its own rules pin without keeping their class: `-keepclassmembers` and the like. */
+    val ownMembers: Members = Members(),
+    /**
+     * Classes kept by rules that no rule file of a component holds: AGP's defaults and generated
+     * rules, or a project module's. Only known from R8's keep radius.
+     */
+    val generatedKept: Pinned = Pinned(0, 0),
+    /** Where R8 says those rules came from, the most classes first: a file name, or "AGP". */
+    val generatedBy: List<String> = emptyList(),
     /** The other components whose rules match its classes, the most bytes only they keep first. */
     val affectedBy: List<RuleImpact>,
 )
 
 @Serializable
 data class Pinned(val classes: Int, val bytes: Long)
+
+/**
+ * Fields and methods that rules pin inside classes, which stay or go on their own. R8 sizes no
+ * member, so [bytes] is that of the classes declaring them: the most the rules can hold.
+ */
+@Serializable
+data class Members(val count: Int = 0, val classes: Int = 0, val bytes: Long = 0)
 
 /** What the rules of one other component do to a component. */
 @Serializable
@@ -85,6 +113,8 @@ data class RuleImpact(
     val kept: Pinned,
     /** The classes no other rule keeps: the most that dropping its rules can save. */
     val onlyTheirs: Pinned,
+    /** Members its rules pin in classes they do not keep. */
+    val members: Members = Members(),
     /** Its directives that matched, most bytes kept first. */
     val rules: List<RuleMatch>,
 )
@@ -97,4 +127,6 @@ data class RuleMatch(
     val bytes: Long,
     /** What R8 may not do to the classes: `DONT_SHRINK`, `DONT_OBFUSCATE`, `DONT_OPTIMIZE`. Only known from R8's keep radius. */
     val constraints: List<String>? = null,
+    /** Fields and methods it pins in the classes it matched. Only known from R8's keep radius. */
+    val members: Int = 0,
 )

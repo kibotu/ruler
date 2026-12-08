@@ -220,6 +220,38 @@ select{padding:10px 15px;border:1px solid #ddd;border-radius:4px;font-size:14px;
 .flag-chip.dead{background:#f3e5f5;color:#7b1fa2}
 .flag-chip.redundant{background:#e3f2fd;color:#1565c0}
 .flag-chip[data-tip]{cursor:default}
+[data-goto]{cursor:pointer}
+.flag-chip[data-goto]:hover,.pg-scope[data-goto]:hover{filter:brightness(.93);box-shadow:0 0 0 1px currentColor inset}
+.summary-card[data-goto]:hover{box-shadow:0 4px 12px rgba(0,0,0,.1)}
+.top-name .nm[data-goto]:hover,.impact-head [data-goto]:hover{text-decoration:underline}
+.pg-title-toggle{display:flex;align-items:center;cursor:pointer;user-select:none}
+@keyframes pg-flash{from{outline:3px solid #ffb300;outline-offset:2px}to{outline:3px solid transparent;outline-offset:2px}}
+.pg-flash{animation:pg-flash 1.6s ease-out}
+.pg-intro{margin:20px 30px 0;padding:14px 18px;background:#f5f8fc;border:1px solid #d9e4f1;border-radius:8px;font-size:13px;color:#444}
+.pg-intro b{color:#063773}.pg-intro ul{margin:6px 0 0 18px}
+.pg-advice{margin:0 0 14px;padding:0;list-style:none;font-size:13px;color:#333}
+.pg-advice li{padding:8px 12px;margin-bottom:6px;border-radius:6px;background:#fafafa;border-left:3px solid #bbb}
+.pg-advice li.warn{border-left-color:#ef5350;background:#fff6f6}
+.pg-advice li.dead{border-left-color:#ba68c8;background:#faf5fb}
+.pg-advice li.ok{border-left-color:#66bb6a;background:#f4fbf4}
+.pg-advice b{margin-right:4px}.pg-advice code{background:#f0f0f0;padding:1px 5px;border-radius:3px;font-size:12px}
+.pg-scope.generated{background:#eceff1;color:#455a64}
+.pg-covers{color:#90caf9;font-size:11px}
+.pg-covers code{background:rgba(66,165,245,.18);color:#bbdefb;font-size:11px}
+.pg-explainer h4 .pg-glyph{margin-right:6px}
+.gl-group{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:#78909c;margin:18px 0 8px}
+.gl-item{display:grid;grid-template-columns:190px 1fr;gap:6px 16px;align-items:start;padding:10px 12px;margin-bottom:6px;border-radius:8px;background:#fafafa;border-left:3px solid #cfd8dc}
+.gl-item.warn{border-left-color:#ef5350;background:#fff8f8}
+.gl-item.info{border-left-color:#ffb300;background:#fffcf2}
+.gl-item.dead{border-left-color:#ba68c8;background:#fcf8fd}
+.gl-item.redundant{border-left-color:#42a5f5;background:#f6faff}
+.gl-item.generated{border-left-color:#90a4ae}
+.gl-item .gl-badge .pg-scope,.gl-item .gl-badge .flag-chip{font-size:11px;padding:3px 10px;margin:0}
+.gl-item .gl-badge .flag-chip+.flag-chip{margin-top:4px}
+.gl-badge{display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+.gl-item.flash-target,.gl-item.pg-flash{box-shadow:0 0 0 2px #ffb300}
+.gl-body{font-size:13px;color:#555}
+@media(max-width:700px){.gl-item{grid-template-columns:1fr}}
 .flag-list{display:flex;flex-wrap:wrap;gap:4px}
 .pg-explainer{font-size:14px;color:#333}
 .pg-explainer h4{font-size:15px;margin:18px 0 6px;color:#063773}
@@ -329,6 +361,10 @@ select{padding:10px 15px;border:1px solid #ddd;border-radius:4px;font-size:14px;
   </div>
 
   <div id="proguard" class="tab-content">
+    <div class="pg-intro"><b>How to read this tab.</b> R8 applies every library’s ProGuard rules to the whole app, so a library
+      can keep code it does not own. Each card says who is <b>overstepping</b> (rules reaching other components), who ships <b>bad rules</b>
+      (app-wide switches, broad keeps), and what is <b>cleanup</b> (dead or covered rules), with the install size where R8 and the
+      APK allow it and a count where they do not. <a href="#" data-goto="gloss" data-key="badges">Glossary</a></div>
     <div class="summary" id="proguardSummary"></div>
     <div class="pg-tops" id="proguardTops"></div>
     <div class="controls">
@@ -352,12 +388,12 @@ select{padding:10px 15px;border:1px solid #ddd;border-radius:4px;font-size:14px;
     </div>
     <div class="section-block alt">
       <h2 class="section-title">🚩 Global options, broad keeps and dead rules</h2>
-      <p class="section-subtitle">Switches that turn shrinking, obfuscation or optimization off for the whole app come first. Library authors are asked not to ship these. Dead rules match no class in this build, so they are cleanup, not risk.</p>
+      <p class="section-subtitle">Switches that turn shrinking, obfuscation or optimization off for the whole app come first. Library authors are asked not to ship these. Dead rules match no class in this build, so they are cleanup, not risk. <a href="#" data-goto="gloss" data-key="badges">What do the badges mean?</a></p>
       <div id="proguardFlags"></div>
     </div>
     <div class="section-block">
-      <h2 class="section-title">📚 Where ProGuard rules come from</h2>
-      <div class="pg-explainer" id="proguardExplainer"></div>
+      <h2 class="section-title pg-title-toggle collapsible" data-collapse="#proguardExplainer" title="Show or hide the glossary">📚 Glossary: badges, rules and where they come from <span class="expand-icon toggle-icon">&#9660;</span></h2>
+      <div class="pg-explainer collapsed" id="proguardExplainer"></div>
     </div>
   </div>
 
@@ -393,6 +429,7 @@ function formatBytes(bytes){
 }
 function esc(s){var d=document.createElement('div');d.textContent=s;return d.innerHTML;}
 function fileSize(file,key){return file[key]||0;}
+function attrOf(text){return esc(text).replace(/"/g,'&quot;');}
 function tipAttr(text){return 'data-tip="'+esc(text).replace(/"/g,'&quot;')+'"';}
 
 (function setupFastTip(){
@@ -685,6 +722,15 @@ function targetList(targets){
 
 var SCOPE_ICON={warn:'&#9888;&#xFE0E;',info:'&#9432;',dead:'&#8709;',redundant:'&#8834;'};
 
+// The rule that does all of what a covered one does, under the covered line: its text, whose file
+// holds it and the line, so it can be found and the covered one deleted with confidence.
+function coveringNote(rules){
+  var one=function(r){
+    return '<code>'+esc(r.directive)+'</code> <span>('+(r.source==='itself'||!r.source?'this file':esc(r.source))+', line '+r.line+')</span>';
+  };
+  return '\n<span class="pg-covers">   \u2282 covered by '+one(rules[0])+(rules.length>1?' and '+(rules.length-1)+' more':'')+'</span>';
+}
+
 function scopeTip(scope,targets,coveredBy){
   var tip=SCOPE_INFO[scope].why;
   if(targets&&targets.length)tip+=' It reaches '+targetList(targets)+'.';
@@ -718,13 +764,14 @@ function renderRuleFile(file){
     var flag=byLine[i+1];
     if(!flag)return esc(text);
     var info=SCOPE_INFO[flag.scope];
-    return '<span class="pg-line '+info.level+'" title="'+scopeTip(flag.scope,flag.targets,flag.coveredBy)+'">'+esc(text)+'</span>';
+    return '<span class="pg-line '+info.level+'" data-scope="'+flag.scope+'" title="'+scopeTip(flag.scope,flag.targets,flag.coveredBy)+'">'+esc(text)+'</span>'+
+      (flag.coveredByRules?coveringNote(flag.coveredByRules):'');
   }).join('\n');
   var counts={};
   (file.flags||[]).forEach(function(f){counts[f.scope]=(counts[f.scope]||0)+1;});
   var chips=Object.keys(SCOPE_INFO).filter(function(k){return counts[k];}).map(function(k){
     var info=SCOPE_INFO[k];
-    return '<span class="pg-scope'+(info.level==='warn'?'':' '+info.level)+'" title="'+scopeTip(k,scopeTargets[k],scopeCovers[k])+
+    return '<span class="pg-scope'+(info.level==='warn'?'':' '+info.level)+'" data-goto="line" data-scope="'+k+'" title="'+scopeTip(k,scopeTargets[k],scopeCovers[k])+' Click to jump to the first line.'+
       (file.namespace&&k==='OUTSIDE_NAMESPACE'?' This library lives in '+esc(file.namespace)+'.':'')+'">'+
       SCOPE_ICON[info.level]+' '+counts[k]+' '+info.label+'</span>';
   }).join('');
@@ -832,7 +879,50 @@ document.getElementById('teamFilterSelect').addEventListener('change',function()
   breakdownTeamFilter=this.value;
   renderBreakdown();
 });
+// Badges and summary cards that point somewhere: the glossary entry, a component's card (opened,
+// scrolled to the first matching rule line or section), or just a block of the tab.
+function flash(el){
+  el.classList.remove('pg-flash');
+  void el.offsetWidth;
+  el.classList.add('pg-flash');
+  el.scrollIntoView({behavior:'smooth',block:'center'});
+}
+function openCard(card){
+  card.querySelector('.module-details').classList.add('open');
+  var icon=card.querySelector('.rule-header .expand-icon');
+  if(icon)icon.classList.add('open');
+}
+function goTo(el){
+  var kind=el.dataset.goto,target=null;
+  if(kind==='gloss'){
+    var box=document.getElementById('proguardExplainer');
+    box.classList.remove('collapsed');
+    var icon=box.parentElement.querySelector('.toggle-icon');
+    if(icon)icon.classList.add('open');
+    target=document.getElementById('gl-'+el.dataset.key)||box;
+  }else if(kind==='card'){
+    var card=Array.prototype.find.call(document.querySelectorAll('#proguardComponents .rule-card'),function(c){return c.dataset.comp===el.dataset.comp;});
+    if(!card)return false;
+    openCard(card);
+    target=(el.dataset.scope&&card.querySelector('[data-scope="'+el.dataset.scope+'"]'))||card;
+  }else if(kind==='line'){
+    var file=el.closest('.pg-file');
+    target=file&&file.querySelector('.pg-line[data-scope="'+el.dataset.scope+'"]');
+  }else if(kind==='block'){
+    target=document.getElementById(el.dataset.target);
+  }
+  if(!target)return false;
+  flash(target);
+  return true;
+}
+
 document.querySelector('.container').addEventListener('click',function(e){
+  var goto_=e.target.closest('[data-goto]');
+  if(goto_){
+    e.preventDefault();
+    e.stopPropagation();
+    if(goTo(goto_))return;
+  }
   var badge=e.target.closest('.owner-badge-filter');
   if(badge){
     e.preventDefault();
@@ -1196,8 +1286,9 @@ function flagsOf(rules){
   return Object.keys(hits).map(function(k){return hits[k];});
 }
 
-function flagChip(flag){
-  return '<span class="flag-chip'+(flag.level==='info'?' info':'')+'" data-tip="'+esc(flag.why)+'">'+
+function flagChip(flag,c){
+  var go=c?'data-goto="card" data-comp="'+attrOf(c.name)+'"':'data-goto="gloss" data-key="flags"';
+  return '<span class="flag-chip'+(flag.level==='info'?' info':'')+'" '+go+' data-tip="'+esc(flag.why+(c?' Click to open its rules.':' Click for the glossary.'))+'">'+
     esc(flag.label)+'</span>';
 }
 
@@ -1213,19 +1304,20 @@ function culpritsOf(targets){
   targets.forEach(function(c){
     if(!c.proguardReach)return;
     c.proguardReach.affectedBy.forEach(function(i){
-      var e=byName[i.source]||(byName[i.source]={name:i.source,kept:0,only:0,targets:0,rules:{},constraints:{}});
+      var e=byName[i.source]||(byName[i.source]={name:i.source,kept:0,only:0,members:0,targets:0,rules:{},constraints:{}});
       e.kept+=i.kept.bytes;
       e.only+=i.onlyTheirs.bytes;
+      e.members+=i.members?i.members.count:0;
       e.targets++;
-      i.rules.forEach(function(r){e.rules[r.directive]=(e.rules[r.directive]||0)+r.bytes;e.constraints[r.directive]=r.constraints;});
+      i.rules.forEach(function(r){var cur=e.rules[r.directive]||(e.rules[r.directive]={bytes:0,members:0});cur.bytes+=r.bytes;cur.members+=r.members||0;e.constraints[r.directive]=r.constraints;});
     });
   });
   return Object.keys(byName).map(function(name){
     var e=byName[name];
-    e.rules=Object.keys(e.rules).map(function(d){return {directive:d,bytes:e.rules[d],constraints:e.constraints[d]};})
-      .sort(function(a,b){return b.bytes-a.bytes;});
+    e.rules=Object.keys(e.rules).map(function(d){return {directive:d,bytes:e.rules[d].bytes,members:e.rules[d].members,constraints:e.constraints[d]};})
+      .sort(function(a,b){return b.bytes-a.bytes||b.members-a.members;});
     return e;
-  }).sort(function(a,b){return b.only-a.only||b.kept-a.kept;});
+  }).sort(function(a,b){return b.only-a.only||b.kept-a.kept||b.members-a.members;});
 }
 function reachedBytes(c){
   var cost=culpritCost[c.name];
@@ -1254,6 +1346,7 @@ function affectedBytes(c){
   return c.proguardReach?c.proguardReach.othersKept.bytes:0;
 }
 
+var NOT_KEPT='R8 is free to shrink, rename and optimize these: no keep rule holds them whole. They are in the app because code uses them, not because a rule says so. This is the part of the app the rules do not make bigger.';
 var MAX_CULPRITS=8;
 var crossExpanded=false;
 var compByName={};
@@ -1291,8 +1384,8 @@ function renderProguardTab(){
   var reclaimInt=all.filter(function(e){return sourceIsInternal(e.name);}).reduce(function(s,e){return s+e.only;},0);
   var internal=report.components.filter(isInternal);
   var internalWith=withRules.filter(isInternal).length;
-  var card=function(cls,title,value,label,sub,valueCls,tip){
-    return '<div class="summary-card '+cls+'"'+(tip?' title="'+esc(tip)+'"':'')+'><h3>'+title+'</h3><div class="value'+(valueCls?' '+valueCls:'')+'">'+value+'</div>'+
+  var card=function(cls,title,value,label,sub,valueCls,tip,target){
+    return '<div class="summary-card '+cls+'"'+(target?' data-goto="block" data-target="'+target+'" title="Click to jump to the list below"':'')+(!target&&tip?' title="'+esc(tip)+'"':'')+'><h3>'+title+'</h3><div class="value'+(valueCls?' '+valueCls:'')+'">'+value+'</div>'+
       '<div class="label">'+label+'</div>'+(sub?'<div class="sub">'+sub+'</div>':'')+'</div>';
   };
   renderTops(all,issues);
@@ -1301,13 +1394,14 @@ function renderProguardTab(){
       reclaim?shareText(reclaim,report.installSize)+' of install size that R8 keeps only because of another component\u2019s rules'+
         (report.proguardVerifiedByR8?', by R8\u2019s account':', at most')
         :'Nothing is kept only because of another component\u2019s rules',
-      reclaim?'External '+formatBytes(reclaim-reclaimInt)+' \u00b7 Internal '+formatBytes(reclaimInt):'')+
+      reclaim?'External '+formatBytes(reclaim-reclaimInt)+' \u00b7 Internal '+formatBytes(reclaimInt):'',
+      '','','proguardTops')+
     card(dead?'warn':'ok','Dead rules',dead,
       dead?'rules that match nothing in this build':'Every rule matches something',
       (dead?'in '+deadComps+' '+plural(deadComps,'component'):'')+
-        (covered?(dead?' \u00b7 ':'')+covered+' more covered by other rules':''))+
+        (covered?(dead?' \u00b7 ':'')+covered+' more covered by other rules':''),'','','proguardFlags')+
     card('','Ship rules',withRules.length,'of '+report.components.length+' components',
-      internal.length?'Internal '+internalWith+' of '+internal.length+' \u00b7 External '+(withRules.length-internalWith)+' of '+(report.components.length-internal.length):'');
+      internal.length?'Internal '+internalWith+' of '+internal.length+' \u00b7 External '+(withRules.length-internalWith)+' of '+(report.components.length-internal.length):'','','','proguardComponents');
 
   var shown=report.components.filter(function(c){
     return (isInternal(c)&&proguardFilters.internal)||(!isInternal(c)&&proguardFilters.external);
@@ -1347,16 +1441,16 @@ function renderAnatomy(comps){
     '<div class="reach-own" style="width:'+pct(own)+'%"></div>'+
     '<div class="reach-others" style="width:'+pct(others)+'%"></div></div>'+
     '<div class="reach-legend">'+
-    '<span><i class="reach-own"></i>Kept by its own component\u2019s rules '+formatBytes(own)+' ('+shareText(own,total)+')</span>'+
-    '<span><i class="reach-others"></i>Kept by other components\u2019 rules '+formatBytes(others)+' ('+shareText(others,total)+')</span>'+
-    '<span><i class="none"></i>Not kept by name '+formatBytes(total-own-others)+' ('+shareText(total-own-others,total)+')</span></div>';
+    '<span title="Classes a keep rule of the component that owns them keeps whole. See Keeps, pins and 0 B in the glossary."><i class="reach-own"></i>Kept by its own component\u2019s rules '+formatBytes(own)+' ('+shareText(own,total)+')</span>'+
+    '<span title="Classes that only a rule of another component keeps whole: drop those rules and R8 may remove or shrink them."><i class="reach-others"></i>Kept by other components\u2019 rules '+formatBytes(others)+' ('+shareText(others,total)+')</span>'+
+    '<span title="'+NOT_KEPT+'"><i class="none"></i>Not kept by a rule '+formatBytes(total-own-others)+' ('+shareText(total-own-others,total)+')</span></div>';
 }
 
 // Three short lists the numbers above point at. Pinners are split by who can act: an external
 // library is upgraded, replaced or has its rules ignored, an internal one has a team to ask.
 var TOP_N=3;
 function topRow(name,value,share,badges,below,color){
-  return '<div class="top-row"><div class="top-line"><span class="top-name"><span class="nm" title="'+esc(name)+'">'+esc(name)+'</span>'+(badges||'')+'</span><span>'+value+'</span></div>'+
+  return '<div class="top-row"><div class="top-line"><span class="top-name"><span class="nm" data-goto="card" data-comp="'+attrOf(name)+'" title="'+esc(name)+' \u2013 click to open its card">'+esc(name)+'</span>'+(badges||'')+'</span><span>'+value+'</span></div>'+
     (share!=null?'<div class="impact-track"><div class="impact-only" style="width:'+share+'%;'+(color?'background:'+color:'')+'"></div></div>':'')+
     (below||'')+'</div>';
 }
@@ -1385,15 +1479,15 @@ function renderTops(all,issues){
 }
 function deadChip(c){
   var dead=deadRules(c);
-  return dead?'<span class="flag-chip dead" data-tip="Rules that match nothing in this build. Check other variants before deleting.">'+
+  return dead?'<span class="flag-chip dead" data-goto="card" data-comp="'+attrOf(c.name)+'" data-scope="NO_MATCH" data-tip="Rules that match nothing in this build. Check other variants before deleting. Click to jump to the first one.">'+
     dead+' dead '+plural(dead,'rule')+'</span>':'';
 }
 function coveredChip(c){
   var covered=coveredRules(c);
-  return covered?'<span class="flag-chip redundant" data-tip="Rules that other rules already cover. Dropping them changes nothing.">'+
+  return covered?'<span class="flag-chip redundant" data-goto="card" data-comp="'+attrOf(c.name)+'" data-scope="REDUNDANT" data-tip="Rules that other rules already cover. Dropping them changes nothing. Click to jump to the first one.">'+
     covered+' covered '+plural(covered,'rule')+'</span>':'';
 }
-function issueChips(c){return flagsOf(c.proguardRules).map(flagChip).join('')+deadChip(c)+coveredChip(c);}
+function issueChips(c){return flagsOf(c.proguardRules).map(function(f){return flagChip(f,c);}).join('')+deadChip(c)+coveredChip(c);}
 function sortIssues(issues){
   return issues.slice().sort(function(a,b){
     return offSwitchesOf(b).length-offSwitchesOf(a).length||
@@ -1410,7 +1504,7 @@ function renderCrossPanel(culprits){
   var shown=crossExpanded?culprits:culprits.slice(0,MAX_CULPRITS);
   var top=Math.max.apply(null,shown.map(function(e){return e.kept;}));
   el.innerHTML=shown.map(function(e){
-    return impactRow(e.name,e.targets+' '+plural(e.targets,'component'),e.kept,e.only,top,e.rules,sourceBadges(e.name));
+    return impactRow(e.name,e.targets+' '+plural(e.targets,'component'),e.kept,e.only,top,e.rules,sourceBadges(e.name),e.members);
   }).join('')+
     (culprits.length>MAX_CULPRITS?'<button class="impact-toggle" id="crossToggle">'+
       (crossExpanded?'Show fewer':'Show '+(culprits.length-MAX_CULPRITS)+' more')+'</button>':'');
@@ -1444,10 +1538,10 @@ function renderTeamsPanel(culprits){
 
 // One component's rules as a bar against the largest: dark is what only its rules keep, so what
 // dropping them can save at most; light is what other rules keep as well.
-function impactRow(name,meta,kept,only,top,rules,badges){
+function impactRow(name,meta,kept,only,top,rules,badges,members){
   var pct=function(n){return top?n/top*100:0;};
   var rest=rules.slice(MAX_RULES);
-  return '<div class="impact-row"><div class="impact-head"><span>'+esc(name)+(badges||'')+'</span><span>'+keptText(kept,only)+
+  return '<div class="impact-row"><div class="impact-head"><span><span data-goto="card" data-comp="'+attrOf(name)+'" title="Open its card">'+esc(name)+'</span>'+(badges||'')+'</span><span>'+keptText(kept,only,members)+
     ' \u00b7 '+meta+'</span></div>'+
     '<div class="impact-track" title="Dark: kept by these rules alone. Light: kept by other rules too.">'+
     '<div class="impact-only" style="width:'+pct(only)+'%"></div>'+
@@ -1456,14 +1550,14 @@ function impactRow(name,meta,kept,only,top,rules,badges){
       (rest.length?'<span class="impact-more" title="'+esc(rest.map(function(r){return r.directive;}).join('\n'))+'">+'+
         rest.length+' more</span>':'')+'</div>':'')+'</div>';
 }
-function keptText(kept,only){
-  if(!kept)return 'keeps nothing';
+function keptText(kept,only,members){
+  if(!kept)return members?'keeps no class, pins '+members.toLocaleString('en-US')+' '+plural(members,'member'):'keeps nothing';
   if(only===kept)return 'keeps '+formatBytes(kept)+' alone';
   return 'keeps '+formatBytes(kept)+(only?', '+formatBytes(only)+' of it alone':', all shared');
 }
 function ruleChip(r){
   var forbids=(r.constraints||[]).map(function(c){return {DONT_SHRINK:'shrinking',DONT_OBFUSCATE:'obfuscating',DONT_OPTIMIZE:'optimizing'}[c]||c;});
-  return '<code title="'+esc(r.directive+(forbids.length?'\nR8 may not do: '+forbids.join(', '):''))+'">'+esc(r.directive)+(r.bytes?' <b>'+formatBytes(r.bytes)+'</b>':'')+'</code>';
+  return '<code title="'+esc(r.directive+(forbids.length?'\nR8 may not do: '+forbids.join(', '):''))+'">'+esc(r.directive)+(r.bytes?' <b>'+formatBytes(r.bytes)+'</b>':r.members?' <b>'+r.members.toLocaleString('en-US')+' members</b>':'')+'</code>';
 }
 
 // Each card tells the rule story of one component: how far other libraries' rules reach into it,
@@ -1478,29 +1572,78 @@ function renderRuleCard(component,i){
   var outside=outsideRules(component);
   var reach=component.proguardReach;
   var by=reach?reach.affectedBy.length:0;
-  return '<div class="rule-card">'+
+  return '<div class="rule-card" data-comp="'+attrOf(component.name)+'">'+
     '<div class="module-header rule-header" data-rule-id="'+id+'">'+
     '<div class="module-info"><div class="module-name-row">'+esc(component.name)+'</div>'+
     renderOwnerBadges(component)+
     (isInternal(component)?'<span class="internal-badge internal-badge-filter">Internal</span>':'')+
-    (cross?' <span class="pg-scope" title="Its rules act on classes of '+cost.targets+' other '+plural(cost.targets,'component')+
-      ' and keep '+formatBytes(cost.kept)+' of them, '+formatBytes(cost.only)+' alone.">&#8594; '+cross+' cross-dependency'+
+    (cross?' <span class="pg-scope" data-goto="card" data-comp="'+attrOf(component.name)+'" data-scope="CROSS_DEPENDENCY" title="Its rules act on classes of '+cost.targets+' other '+plural(cost.targets,'component')+
+      ' and keep '+formatBytes(cost.kept)+' of them, '+formatBytes(cost.only)+' alone. Click to jump to the first one.">&#8594; '+cross+' cross-dependency'+
       (cost.only?' \u00b7 up to '+formatBytes(cost.only):'')+'</span>':'')+
-    (outside?' <span class="pg-scope" title="Rules this component ships that name another package.">&#9888;&#xFE0E; '+outside+' outside namespace</span>':'')+
-    (by?' <span class="pg-scope info" title="Other components ship rules that match its classes.">&#8623; affected by '+by+'</span>':'')+'</div>'+
+    (outside?' <span class="pg-scope" data-goto="card" data-comp="'+attrOf(component.name)+'" data-scope="OUTSIDE_NAMESPACE" title="Rules this component ships that name another package. Click to jump to the first one.">&#9888;&#xFE0E; '+outside+' outside namespace</span>':'')+
+    (by?' <span class="pg-scope info" data-goto="card" data-comp="'+attrOf(component.name)+'" data-scope="reach" title="Other components ship rules that match its classes. Click to see which.">&#8623; affected by '+by+'</span>':'')+
+    (reach&&reach.generatedKept&&reach.generatedKept.classes?' <span class="pg-scope generated" data-goto="card" data-comp="'+attrOf(component.name)+'" data-scope="generated" title="'+
+      attrOf(reach.generatedKept.classes+' '+plural(reach.generatedKept.classes,'class')+' ('+formatBytes(reach.generatedKept.bytes)+') kept by rules that no component ships in a rule file: '+
+      reach.generatedBy.slice(0,3).join(', ')+(reach.generatedBy.length>3?' and '+(reach.generatedBy.length-3)+' more':'')+'. Click to see.')+'">&#9881;&#xFE0E; '+
+      reach.generatedKept.classes+' kept by generated rules</span>':'')+'</div>'+
     '<div class="module-stats"><div class="module-stat"><span class="module-stat-label">Directives</span>'+
     '<span class="module-size">'+directivesOf(component)+'</span></div>'+
     (directivesOf(component)?'<div class="module-stat" title="Install size of classes its own rules keep, in this component and in others. Zero means its rules do not make the app bigger.">'+
       '<span class="module-stat-label">Keeps</span><span class="module-size">'+formatBytes(pinnedByOwn(component))+'</span></div>':'')+
+    (component.classSurvival?'<div class="module-stat" title="'+attrOf(survivalText(component.classSurvival))+'">'+
+      '<span class="module-stat-label">In the app</span><span class="module-size">'+survivalShare(component.classSurvival)+'</span></div>':'')+
     (reach&&reach.othersKept.bytes?'<div class="module-stat" title="Install size of this component’s classes that only other components’ rules keep.">'+
       '<span class="module-stat-label">Kept by others</span><span class="module-size">'+formatBytes(reach.othersKept.bytes)+'</span></div>':'')+
     '<span class="expand-icon" id="icon-'+id+'">&#9660;</span></div></div>'+
     '<div class="module-details">'+
     renderVerdict(component)+
+    renderAdvice(component)+
     renderReach(reach)+
-    (flags.length?'<div class="flag-list" style="margin-bottom:15px">'+flags.map(flagChip).join('')+'</div>':'')+
+    (flags.length?'<div class="flag-list" style="margin-bottom:15px">'+flags.map(function(f){return flagChip(f);}).join('')+'</div>':'')+
     rules.map(renderRuleFile).join('')+
     '</div></div>';
+}
+
+// What to do about a component's rules, one line per kind of problem, worst first. Sizes where R8
+// has them, counts where it has none. An external library is upgraded, reported or ignored; an
+// internal one has an owner to ask.
+function renderAdvice(c){
+  var rules=c.proguardRules||[];
+  if(!rules.length)return '';
+  var lines=[];
+  var coord=c.name.split(':').length===3?c.name.split(':').slice(0,2).join(':'):null;
+  var ignore=coord?' If it cannot be fixed at the source, drop them with <code>optimization.keepRules { it.ignoreFrom("'+esc(coord)+'") }</code> (AGP 8.4+).':'';
+  var who=isInternal(c)?'Ask '+esc(allOwners(c).join(' / ')||'the owning team')+' to':'Upgrade, report upstream, or';
+  var cost=culpritCost[c.name];
+  if(cost){
+    var effect=cost.kept?'keep '+formatBytes(cost.kept)+(cost.only?', '+formatBytes(cost.only)+' only they keep':'')
+      :cost.members?'pin '+cost.members.toLocaleString('en-US')+' members (R8 sizes none)':'match their classes without keeping any';
+    lines.push('<li class="warn"><b>Overstepping.</b> Its rules reach '+cost.targets+' other '+plural(cost.targets,'component')+' and '+effect+
+      '. '+who+' '+(isInternal(c)?'narrow them to its own package.':'ask for narrower rules.')+ignore+'</li>');
+  }
+  var outside=outsideRules(c);
+  if(outside&&!cost)lines.push('<li class="warn"><b>Overstepping.</b> '+outside+' '+plural(outside,'rule')+
+    ' name'+(outside===1?'s':'')+' packages outside its own, but no class of this app matched, so no size is attributed. '+who+' narrow '+(outside===1?'it':'them')+'.'+ignore+'</li>');
+  var bad=flagsOf(rules).filter(function(f){return f.level==='warn';});
+  if(bad.length)lines.push('<li class="warn"><b>Bad rules.</b> '+bad.map(function(f){return '<code>'+esc(f.label)+'</code>';}).join(', ')+
+    ' apply to the whole app, not just this library. '+who+' remove '+(bad.length===1?'it':'them')+'.'+ignore+'</li>');
+  var dead=deadRules(c),covered=coveredRules(c);
+  if(dead||covered)lines.push('<li class="dead"><b>Cleanup.</b> '+
+    [dead?dead+' dead':'',covered?covered+' covered':''].filter(Boolean).join(' and ')+' '+plural(dead+covered,'rule')+
+    ': deleting changes nothing in this build. Check the other variants first.</li>');
+  if(!lines.length)lines.push('<li class="ok"><b>Nothing to fix.</b> Its rules stay within its own code and each one matches something.</li>');
+  return '<ul class="pg-advice">'+lines.join('')+'</ul>';
+}
+
+// How much of a library's own classes made it through R8. Classes, not bytes: R8 sizes nothing it
+// removes, so what it dropped is in no size of this report.
+function survivalShare(sv){return Math.round(sv.inApp/sv.shipped*100)+'%';}
+function survivalText(sv){
+  var gone=sv.shipped-sv.inApp;
+  return gone>0
+    ?sv.inApp.toLocaleString('en-US')+' of the '+sv.shipped.toLocaleString('en-US')+' classes this component ships are in the app. R8 removed, merged or inlined the other '+
+      gone.toLocaleString('en-US')+'. Counted in classes: what it dropped has no size in this report.'
+    :'All '+sv.shipped.toLocaleString('en-US')+' classes this component ships are in the app.';
 }
 
 // What the rules a component ships keep, in itself and in other components.
@@ -1518,14 +1661,18 @@ function renderVerdict(c){
   if(n){
     var own=pinnedByOwn(c);
     lines.push(own
-      ?'Its '+n+' '+plural(n,'directive')+' keep '+formatBytes(own)+' of the app.'
-      :'Its '+n+' '+plural(n,'directive')+' keep no class, so they add no size to the app.');
+      ?'Its '+n+' '+plural(n,'directive')+(n===1?' keeps ':' keep ')+formatBytes(own)+' of the app.'
+      :'Its '+n+' '+plural(n,'directive')+(n===1?' keeps':' keep')+' no class'+(reach&&reach.ownMembers&&reach.ownMembers.count?'.':(n===1?', so it adds':', so they add')+' no size to the app.'));
+    var m=reach&&reach.ownMembers;
+    if(m&&m.count)lines.push((own?'They also pin':'They pin')+' '+m.count.toLocaleString('en-US')+' '+plural(m.count,'member')+' in '+m.classes+
+      ' '+(m.classes===1?'class':'classes')+' (R8 sizes no member; those classes are '+formatBytes(m.bytes)+', the most this can hold). Not dead: the rules do work, so they stay until the reflection they guard is gone.');
   }
   if(reach&&reach.othersKept.bytes){
     var top=reach.affectedBy[0];
     lines.push('Other components’ rules keep '+formatBytes(reach.othersKept.bytes)+' ('+shareText(reach.othersKept.bytes,reach.bytes)+
       ') of it'+(top&&top.onlyTheirs.bytes?', most of it '+esc(top.source)+' ('+formatBytes(top.onlyTheirs.bytes)+' alone)':'')+'.');
   }
+  if(c.classSurvival)lines.push(esc(survivalText(c.classSurvival)));
   return lines.length?'<div class="pg-verdict">'+lines.join(' ')+'</div>':'';
 }
 
@@ -1542,14 +1689,21 @@ function renderReach(reach){
     '<div class="reach-own" style="width:'+pct(reach.ownKept.bytes)+'%"></div>'+
     '<div class="reach-others" style="width:'+pct(reach.othersKept.bytes)+'%"></div></div>'+
     '<div class="reach-legend">'+
-    '<span><i class="reach-own"></i>Kept by its own rules '+formatBytes(reach.ownKept.bytes)+' ('+reach.ownKept.classes+')</span>'+
+    '<span title="Classes a keep rule of this component keeps whole. Rules that keep only members are counted below."><i class="reach-own"></i>Classes kept by its own rules '+formatBytes(reach.ownKept.bytes)+' ('+reach.ownKept.classes+')</span>'+
     '<span><i class="reach-others"></i>Kept only by others '+formatBytes(reach.othersKept.bytes)+' ('+reach.othersKept.classes+')</span>'+
-    '<span><i class="none"></i>Not kept by name '+formatBytes(unpinned)+'</span></div>';
+    '<span title="'+NOT_KEPT+'"><i class="none"></i>Not kept by a rule '+formatBytes(unpinned)+'</span></div>'+
+    (reach.ownMembers&&reach.ownMembers.count?'<div class="reach-legend" title="R8 sizes no member. The size is that of the classes declaring them, the most these rules can hold.">'+
+      '<span>Members its own rules pin: '+reach.ownMembers.count.toLocaleString('en-US')+' in '+reach.ownMembers.classes+' classes, up to '+formatBytes(reach.ownMembers.bytes)+' of class code</span></div>':'');
+  if(reach.generatedKept&&reach.generatedKept.classes){
+    bar+='<div class="reach-legend" data-scope="generated" title="AGP\u2019s default files, the rules it generates from the manifest and layouts, or a project module. They are in no component\u2019s rule file.">'+
+      '<span><i class="none"></i>Kept by generated rules '+formatBytes(reach.generatedKept.bytes)+' ('+reach.generatedKept.classes+'): '+
+      esc(reach.generatedBy.slice(0,3).join(', '))+(reach.generatedBy.length>3?' and '+(reach.generatedBy.length-3)+' more':'')+'</span></div>';
+  }
   var top=Math.max.apply(null,reach.affectedBy.map(function(i){return i.kept.bytes;}).concat(0));
   var impacts=reach.affectedBy.map(function(i){
-    return impactRow(i.source,i.classes+(i.classes===1?' class':' classes'),i.kept.bytes,i.onlyTheirs.bytes,top,i.rules,sourceBadges(i.source));
+    return impactRow(i.source,i.classes+(i.classes===1?' class':' classes'),i.kept.bytes,i.onlyTheirs.bytes,top,i.rules,sourceBadges(i.source),i.members&&i.members.count);
   }).join('');
-  return '<div class="pg-reach">'+bar+
+  return '<div class="pg-reach" data-scope="reach">'+bar+
     (impacts?'<div class="reach-title" style="margin-top:18px">Kept by rules of other components</div>'+impacts:'')+'</div>';
 }
 
@@ -1570,57 +1724,93 @@ function renderProguardFlags(issues){
 function renderProguardExplainer(){
   var el=document.getElementById('proguardExplainer');
   if(el.innerHTML)return;
+  // Each entry wears the badge it explains, in the colours of the page.
+  var term=function(key,level,badges,body){
+    return '<div class="gl-item '+level+'" id="gl-'+key+'"><div class="gl-badge">'+badges+'</div><div class="gl-body">'+body+'</div></div>';
+  };
+  var badge=function(level,icon,label){
+    return '<span class="pg-scope'+(level==='warn'?'':' '+level)+'">'+icon+' '+label+'</span>';
+  };
+  var group=function(title){return '<div class="gl-group">'+title+'</div>';};
   el.innerHTML=
-    '<h4>Consumer rules</h4>'+
-    '<p>The rules a library ships so that R8 keeps whatever it reflects on. They are packaged'+
-    ' into the library artifact and are applied automatically in every app that consumes it:</p>'+
-    '<ul><li>Inside an <code>AAR</code>: <code>proguard.txt</code> at the archive root. The Android'+
-    ' Gradle Plugin merges what the library declared via <code>consumerProguardFiles</code>, plus'+
-    ' the <code>META-INF/proguard/</code> files of jars bundled in the AAR, into that file.</li>'+
-    '<li>Inside a <code>JAR</code>: any files under <code>META-INF/proguard/</code>.</li></ul>'+
-    '<h4>Targeted R8 rules</h4>'+
-    '<p>Rules written for specific R8 versions live under <code>META-INF/com.android.tools/</code>,'+
-    ' in subdirectories named <code>r8-from-&lt;X&gt;-upto-&lt;Y&gt;</code> (both parts optional,'+
-    ' <code>&lt;Y&gt;</code> exclusive). In an AAR they travel inside <code>classes.jar</code>, in a'+
-    ' JAR at the archive root. AGP applies every directory whose range matches its R8 version;'+
-    ' if a library ships targeted rules, its legacy locations are ignored.</p>'+
-    '<h4>Namespaces and reach</h4>'+
-    '<p>R8 applies every consumer rule to the whole app, so a rule is only \u201cclean\u201d when it names'+
-    ' classes of the library that ships it. A library\u2019s namespace is the longest package prefix of the'+
-    ' classes in its archive. A rule that keeps or rewrites a package outside of it is flagged'+
-    ' (<code>-keep class com.example.**</code> from a library in <code>com.example.lib</code>), as is one that'+
-    ' matches every class. Rules narrowed by <code>extends</code>, <code>implements</code> or an annotation'+
-    ' are marked as by hierarchy: usually fine, but they can reach any library. A keep rule that'+
-    ' matches no class of this app is marked as matching nothing: here it does nothing.</p>'+
-    '<p>The keep reach bar and the rules under it match every rule against a component\u2019s classes'+
-    ' by name, sized by their install size in this app. Only <code>-keep</code> and'+
-    ' <code>-keepclasseswithmembers</code> without members keep a class; keeping members or names, <code>allowshrinking</code>'+
-    ' and rewrites like <code>-assumenosideeffects</code> reach a component without adding a byte. The'+
-    ' bytes are the most a rule can cost: some of those classes would stay anyway because other code'+
-    ' uses them. '+(report.proguardVerifiedByR8
-      ?'This report read what R8 kept from <code>configanalyzer.html</code>, so hierarchy and annotation rules count, and a class counts as only theirs when no other rule, AGP\u2019s own included, keeps it.'
-      :'Hierarchy rules are left out, so the reach itself is a lower bound. AGP 9 writes <code>configanalyzer.html</code> with what R8 kept, which this report uses when it is there.')+'</p>'+
-    '<h4>Cross-dependency rules</h4>'+
-    '<p>A rule that keeps or rewrites classes another component owns. What it keeps counts towards'+
-    ' that component, so the library that wrote the rule looks smaller than the app it made bigger.'+
-    ' \u201cAlone\u201d is what no other rule keeps, the most that dropping the rules can save. Keep the'+
-    ' entry point a library reflects on and let R8 follow the references, or, where a dependency\u2019s'+
-    ' rules cannot be narrowed, drop them with'+
-    ' <code>optimization.keepRules { it.ignoreFrom("com.example:lib") }</code> (AGP 8.4+).'+
-    ' <code>-whyareyoukeeping</code> tells you why R8 kept a single class.</p>'+
-    '<h4>The app\u2019s own rules</h4>'+
-    '<p>The <code>proguardFiles</code> the app declares show up on its card and count like anyone'+
-    ' else\u2019s, minus the cross-dependency flag: keeping libraries is what they are for. AGP\u2019s'+
-    ' <code>getDefaultProguardFile(...)</code> files are left out. The fully merged configuration R8'+
-    ' ran with is at <code>outputs/mapping/&lt;variant&gt;/configuration.txt</code>.</p>'+
-    '<h4>Not listed here</h4>'+
-    '<p>Project modules declare their consumer rules in their build scripts, never packaged into'+
-    ' an archive, so their rules cannot be attributed from the classpath. They still reach R8 and'+
-    ' show up in <code>configuration.txt</code>.</p>'+
-    '<h4>Why none of this shows up in the APK</h4>'+
-    '<p>Rules never ship in the app \u2014 they only steer R8 at build time. A bundled rule can grow'+
-    ' the app without adding a single file to it, which is exactly what the red flags above make'+
-    ' visible.</p>';
+    '<h4 id="gl-badges">Badges</h4>'+
+    '<p>Same colours as on the cards. Hover a badge on the page for the short version, click it to jump to the rule it is about.</p>'+
+    group('Reaches beyond the library · red')+
+    term('cross','warn',badge('warn','&#8594;','cross-dependency'),'Keeps or rewrites classes another component of this app owns. What it keeps counts'+
+      ' towards that component, so the library that wrote the rule looks smaller than the app it made bigger.'+
+      ' “Alone” is what no other rule keeps, the most that dropping the rules can save. Keep the entry point a'+
+      ' library reflects on and let R8 follow the references, or drop the rules with'+
+      ' <code>optimization.keepRules { it.ignoreFrom("com.example:lib") }</code> (AGP 8.4+).'+
+      ' <code>-whyareyoukeeping</code> tells you why R8 kept one class.')+
+    term('outside','warn',badge('warn','&#9888;&#xFE0E;','outside namespace'),'Names a package other than the one the library lives in (the longest package prefix of the classes in'+
+      ' its archive). R8 applies every consumer rule to the whole app, so this changes code the library does not own.')+
+    term('all','warn',badge('warn','&#9888;&#xFE0E;','all classes'),'Matches every class of the app (<code>*</code> or <code>**</code>) with nothing to narrow it.')+
+    term('flags','warn','<span class="flag-chip">-dontshrink</span><span class="flag-chip">-dontoptimize</span><span class="flag-chip">Broad -keep</span>',
+      'Global options switch shrinking, obfuscation or optimization off for the whole app, not just for the library that ships them.'+
+      ' Broad keeps (<code>-keep class com.x.** { *; }</code>) stop optimization of everything under the package.'+
+      ' Library authors are asked not to ship either.')+
+    group('Judgement call · yellow')+
+    term('hierarchy','info',badge('info','&#9432;','by hierarchy'),'Narrowed by <code>extends</code>, <code>implements</code> or an annotation. Usually fine, it is how you keep'+
+      ' “every subclass of X”, but it can reach classes of any library.')+
+    term('affected','info',badge('info','&#8623;','affected by'),'Other components ship rules that match this component’s classes. The card lists who, and how'+
+      ' much only they keep.')+
+    group('Can go · purple and blue')+
+    term('dead','dead',badge('dead','&#8709;','dead'),'Matched no class, field or method in this build, so here it does nothing. Usually left over from a rename'+
+      ' or a dropped dependency. With R8’s <code>configanalyzer.html</code> that is R8’s own word; without it,'+
+      ' only <code>-keep</code> rules naming classes can be judged, by name. Rules naming platform classes'+
+      ' (<code>android.*</code>, <code>java.*</code>) are never called dead, since the runtime is not in the app.'+
+      ' It is a measurement of this variant, not a verdict: check the other variants and flavors, then delete.')+
+    term('covered','redundant',badge('redundant','&#8834;','covered'),'Matches, but other rules already do all of it (R8’s <code>subsumedBy</code>); the tooltip names'+
+      ' who. Deleting it changes nothing. A rule that costs something never shows as covered.')+
+    group('Context · grey')+
+    term('generated','generated',badge('generated','&#9881;&#xFE0E;','kept by generated rules'),'Classes kept by rules that sit in no component’s rule file: AGP’s default files,'+
+      ' the rules it generates from the manifest and layouts (activities, views, <code>onClick</code> handlers), or'+
+      ' a project module’s. The badge and the card name where R8 says they came from. Nothing to fix in the'+
+      ' library: it explains why some of its code stays even though no library rule asks for it. Needs R8’s <code>configanalyzer.html</code>.')+
+    '<h4 id="gl-reach">The keep bar: own, others, not kept</h4>'+
+    '<p>Every class of a component, at its install size in this app, lands in one of three buckets:</p>'+
+    '<ul><li><b>Kept by its own rules.</b> A keep rule the component ships holds the class whole.</li>'+
+    '<li><b>Kept by other components\u2019 rules.</b> Only a rule of another component holds it. Drop that rule and'+
+    ' R8 may remove it, which is why it counts against the component that wrote the rule.</li>'+
+    '<li><b>Not kept by a rule.</b> No keep rule holds the class whole, so R8 shrinks, renames and optimizes it as it sees'+
+    ' fit. It is in the app because code reaches it. This is the healthy bucket: rules do not make it bigger.</li></ul>'+
+    '<p>\u201cKept\u201d means whole classes. Members pinned by <code>-keepclassmembers</code>, and classes kept by generated'+
+    ' rules, are shown separately (see below), so a class can sit in \u201cnot kept\u201d and still have pinned members.</p>'+
+    '<h4 id="gl-survival">\u201cIn the app\u201d: what R8 dropped</h4>'+
+    '<p>The card compares the classes a library\u2019s archive ships with the ones still in the app. The difference is what'+
+    ' R8 removed, merged into another class or inlined. It is a count, not bytes: Ruler measures the app after R8, so'+
+    ' dropped code has no size in this report. Needs the mapping file (to match obfuscated names back), and project modules'+
+    ' whose classes are not packaged are left out. A low share on a library you barely use is good news, not a problem.</p>'+
+    '<h4 id="gl-members">Keeps, pins and “0 B”</h4>'+
+    '<p>“Kept” counts classes a keep rule holds whole, at their install size in this app. Only'+
+    ' <code>-keep</code> and <code>-keepclasseswithmembers</code> do that. <code>-keepclassmembers</code> keeps fields'+
+    ' and methods <em>if the class survives</em> and never saves the class itself, so a component that ships only those'+
+    ' keeps 0 B and is still not dead: R8 reports the members it pinned (not shrunk, renamed or optimized), and'+
+    ' the card shows them as “pins N members in M classes”. R8 sizes no member, so that size is the one of the'+
+    ' declaring classes, the most the rules can hold. The same goes for the bytes of any rule: some of those classes'+
+    ' would stay anyway because other code uses them.</p>'+
+    '<p>Should such a rule stay? If it is not dead, it is doing something. Typical case: a reflection-based library'+
+    ' (the full <code>protobuf-java</code> runtime looks up generated accessors by name, and ships no rules of its own)'+
+    ' needs the names, so the rule is correctness, not bloat. Drop it only when the reflection is gone, and then'+
+    ' run the release build through the flow it guarded.</p>'+
+    '<p>'+(report.proguardVerifiedByR8
+      ?'This report read what R8 kept from <code>configanalyzer.html</code>, so hierarchy and annotation rules and member keeps count, and a class counts as only theirs when no other rule, AGP’s own included, keeps it.'
+      :'Without R8’s <code>configanalyzer.html</code> (AGP 9) rules are matched by class name only: hierarchy rules and member keeps are left out, so the numbers are a lower bound.')+'</p>'+
+    '<h4>Where the rules come from</h4>'+
+    '<p><b>Consumer rules</b> are what a library ships so R8 keeps whatever it reflects on, applied automatically'+
+    ' in every consuming app. In an <code>AAR</code> that is <code>proguard.txt</code> at the root (AGP merges'+
+    ' <code>consumerProguardFiles</code> and the <code>META-INF/proguard/</code> files of bundled jars into it);'+
+    ' in a <code>JAR</code> it is anything under <code>META-INF/proguard/</code>.</p>'+
+    '<p><b>Targeted R8 rules</b> live under <code>META-INF/com.android.tools/r8-from-&lt;X&gt;-upto-&lt;Y&gt;</code>'+
+    ' (both parts optional, <code>&lt;Y&gt;</code> exclusive; inside <code>classes.jar</code> for an AAR). AGP applies'+
+    ' every directory whose range matches its R8 version, and if a library ships any, its legacy locations are ignored.</p>'+
+    '<p><b>The app’s own rules</b> (<code>proguardFiles</code>) show on its card like anyone else’s, minus the'+
+    ' cross-dependency flag: keeping libraries is what they are for. AGP’s <code>getDefaultProguardFile(...)</code>'+
+    ' files are left out. <b>Project modules</b> declare consumer rules in build scripts, never in an archive, so'+
+    ' they are only seen through <code>configanalyzer.html</code>, which names the file each came from. The fully merged'+
+    ' configuration R8 ran with is at <code>outputs/mapping/&lt;variant&gt;/configuration.txt</code>.</p>'+
+    '<p>Rules never ship in the app, they only steer R8 at build time. A bundled rule can grow the app without'+
+    ' adding a single file to it, which is what the badges above make visible.</p>';
 }
 
 document.querySelectorAll('#proguardFilters .filter-chip').forEach(function(chip){

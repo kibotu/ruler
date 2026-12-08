@@ -2,6 +2,8 @@ package com.kibotu.ruler.analysis.proguard
 
 import com.kibotu.ruler.model.AppFile
 import com.kibotu.ruler.model.FileType
+import com.kibotu.ruler.model.CoveringRule
+import com.kibotu.ruler.model.Members
 import com.kibotu.ruler.model.Pinned
 import com.kibotu.ruler.model.ProguardReach
 import com.kibotu.ruler.model.ProguardRuleFile
@@ -43,6 +45,7 @@ class ProguardAnalyzer {
         val line: Int,
         val text: String,
         val coveredBy: List<String>? = null,
+        val covering: List<CoveringRule>? = null,
     )
 
     private class Directive(
@@ -58,6 +61,8 @@ class ProguardAnalyzer {
         val exact: Set<String>? = null,
         /** What R8 reports the rule forbids. */
         val constraints: Set<String> = emptySet(),
+        /** Members it pins per declaring class, where it keeps no class itself. */
+        val members: Map<String, Int> = emptyMap(),
         /** Whether matching no class proves the directive does nothing in this app. */
         val canBeDead: Boolean,
         /** Whether it names classes of the runtime, which are not in the app and prove nothing. */
@@ -72,6 +77,11 @@ class ProguardAnalyzer {
         val kept: List<AppFile> get() = if (directive.pins) classes else emptyList()
 
         fun from(other: String) = directive.source != other
+
+        /** The classes of this match that hold pinned members, and how many. */
+        val holders: List<AppFile> get() = classes.filter { it.name in directive.members }
+
+        val members: Int get() = holders.sumOf { directive.members.getValue(it.name) }
     }
 
     /**
@@ -127,7 +137,7 @@ class ProguardAnalyzer {
         val attributed = matched.filter { it.target != app }
         return Analysis(
             rules = flagged(rules, attributed.filter { it.directive.source != app }, dead, applied?.redundant.orEmpty()),
-            reach = reached(attributed, classesOf, applied),
+            reach = reached(attributed, classesOf.filterKeys { it != app }, applied),
             verified = applied != null,
         )
     }
@@ -173,19 +183,42 @@ class ProguardAnalyzer {
         classesOf: Map<String, List<AppFile>>,
         applied: Applied?,
     ): Map<String, ProguardReach> =
-        matched.groupBy { it.target }.mapNotNull { (target, ofTarget) ->
+        (matched.map { it.target } + generatedTargets(classesOf, applied)).distinct().mapNotNull { target ->
+            val ofTarget = matched.filter { it.target == target }
             val (foreign, ofOwn) = ofTarget.partition { it.from(target) }
             val own = ofOwn.kept()
-            if (own.isEmpty() && foreign.isEmpty()) return@mapNotNull null
+            val ownMembers = ofOwn.membersPinned()
             val classes = classesOf.getValue(target)
+            val byGenerated = keptByGenerated(classes, applied)
+            if (own.isEmpty() && foreign.isEmpty() && ownMembers.count == 0 && byGenerated.first.classes == 0) return@mapNotNull null
             target to ProguardReach(
                 classes = classes.size,
                 bytes = classes.sumOf(AppFile::installSize),
                 ownKept = own.pinned(),
                 othersKept = (foreign.kept() - own).pinned(),
+                ownMembers = ownMembers,
+                generatedKept = byGenerated.first,
+                generatedBy = byGenerated.second,
                 affectedBy = affectedBy(foreign, own, applied),
             )
         }.toMap()
+
+    /** Targets whose classes rules outside the bundled files keep, even where no bundled rule matched. */
+    private fun generatedTargets(classesOf: Map<String, List<AppFile>>, applied: Applied?): List<String> =
+        if (applied == null || applied.generated.isEmpty()) emptyList() else
+            classesOf.filter { (_, classes) -> keptByGenerated(classes, applied).first.classes > 0 }.keys.toList()
+
+    /**
+     * The classes a rule no component's file holds keeps (AGP's defaults, the rules it generates
+     * from the manifest and layouts, a project module's), and where R8 says they came from.
+     */
+    private fun keptByGenerated(classes: List<AppFile>, applied: Applied?): Pair<Pinned, List<String>> {
+        if (applied == null || applied.generated.isEmpty()) return Pinned(0, 0) to emptyList()
+        val kept = classes.filter { file -> applied.keepers[file.name].orEmpty().any { it in applied.generated } }
+        val origins = kept.flatMap { file -> applied.keepers.getValue(file.name).mapNotNull(applied.generated::get) }
+            .groupingBy { it }.eachCount().entries.sortedByDescending { it.value }.map { it.key }
+        return kept.toSet().pinned() to origins
+    }
 
     private fun affectedBy(foreign: List<Match>, own: Set<AppFile>, applied: Applied?): List<RuleImpact> {
         val bySource = foreign.groupBy { it.directive.source }
@@ -198,6 +231,7 @@ class ProguardAnalyzer {
                 classes = matches.flatMap(Match::classes).toSet().size,
                 kept = kept.pinned(),
                 onlyTheirs = kept.filter { it !in own && soleKeeper(it, source, keepers, applied) }.toSet().pinned(),
+                members = matches.membersPinned(),
                 rules = matches.groupBy { it.directive.text }
                     .map { (text, ofText) ->
                         RuleMatch(
@@ -205,6 +239,7 @@ class ProguardAnalyzer {
                             ofText.flatMap(Match::classes).toSet().size,
                             ofText.kept().sumOf(AppFile::installSize),
                             ofText.first().directive.constraints.sorted().ifEmpty { null },
+                            ofText.sumOf(Match::members),
                         )
                     }
                     .sortedWith(compareByDescending(RuleMatch::bytes).thenByDescending(RuleMatch::classes)),
@@ -230,6 +265,8 @@ class ProguardAnalyzer {
         val keepers: Map<String, Set<Int>>,
         /** The source of each rule R8 reports, where one of the given rule files holds it. */
         val sourceOf: Map<Int, String>,
+        /** Rules R8 applied that no bundled rule file holds, by id, with where R8 says they came from. */
+        val generated: Map<Int, String>,
     )
 
     private fun appliedOf(radius: KeepRadius, rules: Map<String, List<ProguardRuleFile>>): Applied {
@@ -250,10 +287,14 @@ class ProguardAnalyzer {
         val dead = mutableListOf<Spot>()
         val subsumed = mutableListOf<Pair<Spot, Set<Int>>>()
         val sourceOf = HashMap<Int, String>()
+        val generated = HashMap<Int, String>()
         radius.rules.forEach { rule ->
             val text = normalized(rule.text)
             val place = located[text to rule.line]?.singleOrNull()
-            val source = rule.coordinate?.takeIf { it in rules } ?: place?.first ?: return@forEach
+            val source = rule.coordinate?.takeIf { it in rules } ?: place?.first ?: run {
+                generated[rule.id] = rule.file?.substringAfterLast('/')?.trimEnd(')')?.takeIf(String::isNotBlank) ?: "AGP"
+                return@forEach
+            }
             sourceOf[rule.id] = source
             known += source to text
             val spots = placed[source to text].orEmpty()
@@ -261,27 +302,36 @@ class ProguardAnalyzer {
             val spot = Spot(source, file, line, rule.text.take(MAX_DIRECTIVE))
             if (rule.classes.isEmpty() && rule.fields == 0 && rule.methods == 0) dead += spot
             else if (rule.subsumedBy.isNotEmpty()) subsumed += spot to rule.subsumedBy
-            if (rule.classes.isEmpty()) return@forEach
+            if (rule.classes.isEmpty() && rule.members.isEmpty()) return@forEach
+            val pins = "DONT_SHRINK" in rule.constraints && rule.classes.isNotEmpty()
             directives += Directive(
                 source = source,
                 file = file,
                 line = line,
                 text = rule.text.take(MAX_DIRECTIVE),
-                pins = "DONT_SHRINK" in rule.constraints,
+                pins = pins,
                 rewrites = false,
                 patterns = emptyList(),
                 excluded = emptyList(),
-                exact = rule.classes,
+                exact = rule.classes + rule.members.keys,
                 constraints = rule.constraints,
+                // A rule that keeps the class has pinned its members already, at the class's size.
+                members = if (pins) emptyMap() else rule.members,
                 canBeDead = false,
             )
         }
         val labels = radius.rules.associate { it.id to (sourceOf[it.id] ?: it.file?.substringAfterLast('/')?.trimEnd(')')) }
+        val byId = radius.rules.associateBy { it.id }
         val redundant = subsumed.map { (spot, by) ->
             val names = by.mapNotNull { labels[it] }.map { if (it == spot.source) "itself" else it }.distinct()
-            Spot(spot.source, spot.file, spot.line, spot.text, names.ifEmpty { null })
+            // The rules themselves, so the flag can say which line does the covering, not just who owns it.
+            val covering = by.mapNotNull { byId[it] }.map { rule ->
+                val source = labels[rule.id]?.let { label -> if (label == spot.source) "itself" else label }
+                CoveringRule(rule.text.take(MAX_DIRECTIVE), source, rule.line)
+            }.distinct()
+            Spot(spot.source, spot.file, spot.line, spot.text, names.ifEmpty { null }, covering.ifEmpty { null })
         }
-        return Applied(directives, known, dead, redundant, radius.keepers, sourceOf)
+        return Applied(directives, known, dead, redundant, radius.keepers, sourceOf, generated)
     }
 
     private fun normalized(text: String) = text.replace(WHITESPACE, " ").trim()
@@ -315,7 +365,7 @@ class ProguardAnalyzer {
                 // A rule that costs something outranks one that merely repeats others.
                 val taken = proven.map(RuleFlag::line).toSet()
                 val repeated = redundantBySource[source].orEmpty().filter { it.file == index && it.line !in taken }
-                    .map { RuleFlag(it.line, it.text, RuleScope.REDUNDANT, coveredBy = it.coveredBy) }
+                    .map { RuleFlag(it.line, it.text, RuleScope.REDUNDANT, coveredBy = it.coveredBy, coveredByRules = it.covering) }
                 val all = proven + repeated
                 if (all.isEmpty()) return@mapIndexed file
                 val lines = all.map(RuleFlag::line).toSet()
@@ -325,6 +375,11 @@ class ProguardAnalyzer {
     }
 
     private fun isPlatform(prefix: String) = PLATFORM.any(prefix::startsWith) && LIBRARIES.none(prefix::startsWith)
+
+    private fun List<Match>.membersPinned(): Members {
+        val holders = flatMap(Match::holders).toSet()
+        return Members(sumOf(Match::members), holders.size, holders.sumOf(AppFile::installSize))
+    }
 
     private fun List<Match>.kept(): Set<AppFile> = flatMap(Match::kept).toSet()
 

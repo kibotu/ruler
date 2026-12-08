@@ -31,6 +31,11 @@ internal data class KeepRule(
     val classes: Set<String>,
     val fields: Int,
     val methods: Int,
+    /**
+     * Fields and methods the rule keeps, per class that declares them. A `-keepclassmembers` rule
+     * keeps no class, so this is the only trace it leaves.
+     */
+    val members: Map<String, Int> = emptyMap(),
     /** The ids of the rules that already cover everything this one keeps. */
     val subsumedBy: Set<Int> = emptySet(),
 )
@@ -60,6 +65,8 @@ internal object KeepRadiusParser {
         val types = typeReferenceTable.associate { it.id to it.javaDescriptor.toClassName() }
         val constraints = keepConstraintsTable.associate { it.id to it.constraints.toSet() }
         val kept = keptClassInfoTable.associateBy { it.id }
+        val methodOwner = memberOwners(methodReferenceTable.associate { it.id to it.classReferenceId }, keptMethodInfoTable, types) { it.methodReferenceId }
+        val fieldOwner = memberOwners(fieldReferenceTable.associate { it.id to it.classReferenceId }, keptFieldInfoTable, types) { it.fieldReferenceId }
 
         val rules = keepRuleKeepRadiusTable.map { rule ->
             val file = files[rule.origin.fileOriginId]
@@ -74,11 +81,23 @@ internal object KeepRadiusParser {
                 classes = rule.keepRadius.classKeepRadius.mapNotNullTo(HashSet()) { kept[it]?.let { c -> types[c.classReferenceId] } },
                 fields = rule.keepRadius.fieldKeepRadius.size,
                 methods = rule.keepRadius.methodKeepRadius.size,
+                members = (rule.keepRadius.methodKeepRadius.mapNotNull(methodOwner::get) +
+                    rule.keepRadius.fieldKeepRadius.mapNotNull(fieldOwner::get)).groupingBy { it }.eachCount(),
                 subsumedBy = rule.keepRadius.subsumedBy.toSet(),
             )
         }
         val keepers = keptClassInfoTable.mapNotNull { info -> types[info.classReferenceId]?.let { it to info.keptBy.toSet() } }.toMap()
         return KeepRadius(rules, keepers)
+    }
+
+    /** Kept member id to the class declaring it. Members of classes R8 does not name are left out. */
+    private fun memberOwners(
+        classOf: Map<Int, Int>,
+        kept: List<KeptMember>,
+        types: Map<Int, String>,
+        reference: (KeptMember) -> Int,
+    ): Map<Int, String> = buildMap {
+        kept.forEach { member -> classOf[reference(member)]?.let(types::get)?.let { put(member.id, it) } }
     }
 
     /** `Lcom/a/B$C;` to `com.a.B$C`. */
@@ -89,6 +108,10 @@ internal object KeepRadiusParser {
         val fileOriginTable: List<FileOrigin> = emptyList(),
         val typeReferenceTable: List<TypeReference> = emptyList(),
         val keptClassInfoTable: List<KeptClass> = emptyList(),
+        val methodReferenceTable: List<MemberReference> = emptyList(),
+        val fieldReferenceTable: List<MemberReference> = emptyList(),
+        val keptMethodInfoTable: List<KeptMember> = emptyList(),
+        val keptFieldInfoTable: List<KeptMember> = emptyList(),
         val keepConstraintsTable: List<Constraints> = emptyList(),
         val keepRuleKeepRadiusTable: List<Rule> = emptyList(),
     )
@@ -101,6 +124,12 @@ internal object KeepRadiusParser {
 
     @Serializable
     private class TypeReference(val id: Int, val javaDescriptor: String)
+
+    @Serializable
+    private class MemberReference(val id: Int, val classReferenceId: Int)
+
+    @Serializable
+    private class KeptMember(val id: Int, val methodReferenceId: Int = 0, val fieldReferenceId: Int = 0)
 
     @Serializable
     private class KeptClass(val id: Int, val classReferenceId: Int, val keptBy: List<Int> = emptyList())

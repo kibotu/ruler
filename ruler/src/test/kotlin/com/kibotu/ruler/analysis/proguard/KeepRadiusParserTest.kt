@@ -20,6 +20,14 @@ class KeepRadiusParserTest {
     }
 
     @Test
+    fun `counts the members a rule keeps per declaring class`() {
+        val rule = KeepRadiusParser.parse(page(MEMBERS))!!.rules.single()
+
+        assertThat(rule.classes).isEmpty()
+        assertThat(rule.members).containsExactly("com.example.Msg", 2, "com.example.Msg\$Builder", 1)
+    }
+
+    @Test
     fun `a file without R8's data, or with a shape it does not know, reads as nothing`() {
         assertThat(KeepRadiusParser.parse("<html></html>")).isNull()
         assertThat(KeepRadiusParser.parse(page("""{"keepRuleKeepRadiusTable": [{"id": "one"}]}"""))).isNull()
@@ -34,6 +42,17 @@ class KeepRadiusParserTest {
     private fun page(json: String) = """<html><script id="keepradius-data" type="application/json">$json</script></html>"""
 
     private companion object {
+        const val MEMBERS = """
+        {
+          "typeReferenceTable": [{"id": 1, "javaDescriptor": "Lcom/example/Msg;"}, {"id": 2, "javaDescriptor": "Lcom/example/Msg${'$'}Builder;"}],
+          "methodReferenceTable": [{"id": 1, "classReferenceId": 1}, {"id": 2, "classReferenceId": 1}, {"id": 3, "classReferenceId": 2}],
+          "keptMethodInfoTable": [{"id": 1, "methodReferenceId": 1}, {"id": 2, "methodReferenceId": 2}, {"id": 3, "methodReferenceId": 3}],
+          "keepConstraintsTable": [{"id": 1, "constraints": ["DONT_SHRINK"]}],
+          "keepRuleKeepRadiusTable": [{"id": 1, "source": "-keepclassmembers class com.example.** {\n}",
+            "constraintsId": 1, "origin": {"fileOriginId": 0, "lineNumber": 3},
+            "keepRadius": {"classKeepRadius": [], "fieldKeepRadius": [], "methodKeepRadius": [1, 2, 3]}}]
+        }
+        """
         const val DATA = """
         {
           "fileOriginTable": [{"id": 1, "filename": "/cache/proguard.txt",
