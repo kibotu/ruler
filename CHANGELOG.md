@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.6.1] - 2026-12-08
+
+### Fixed
+
+- "Largest Source Files" on the Insights tab lists only classes. Native libraries (`.so`) and resources such as fonts
+  used to fill it and bury the Kotlin and Java files; they still count in the Binary and resource shares below it.
+- The Internal/External toggle on the ProGuard tab now applies to the whole tab, in and out, the same way. Before,
+  only the cards, the keep bar and two panels followed it: the summary cards, the top lists, "Needs a look" and the
+  cost badges on each card kept counting every component, and a card still listed external rule owners with only
+  Internal on. Now a component counts when its kind is on, as a rule owner and as the code those rules reach, and a card
+  says how many owners the filter hides. The keep bar still counts every rule, since it describes the component itself.
+  With External off, a card whose rules reach a hidden component also made the page throw halfway through redrawing,
+  which left the previous rows on screen. A test drives the real page in headless Chrome through every toggle state and
+  fails on any script error (skipped without Chrome; set `CHROME_BIN`).
+
 ## [4.6.0] - 2026-12-08
 
 ### Added
@@ -418,7 +433,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Extracted non-Gradle specific code to `ruler-common`.
 
-[Unreleased]: https://github.com/kibotu/ruler/compare/4.6.0...main
+[Unreleased]: https://github.com/kibotu/ruler/compare/4.6.1...main
+[4.6.1]: https://github.com/kibotu/ruler/compare/4.6.0...4.6.1
 [4.6.0]: https://github.com/kibotu/ruler/compare/4.5.0...4.6.0
 [4.4.0]: https://github.com/kibotu/ruler/compare/4.3.0...4.4.0
 [4.3.0]: https://github.com/kibotu/ruler/compare/4.2.0...4.3.0

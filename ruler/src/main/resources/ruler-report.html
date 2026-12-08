@@ -1182,7 +1182,9 @@ function renderInsights(){
     (c.files||[]).forEach(function(f){
       var entry={name:f.name,size:f.installSize,component:c.name};
       if(isAssetFile(f))allAssets.push(entry);
-      else if(isBinaryFile(f)||f.type==='RESOURCE')allFiles.push(entry);
+      // Source files are the Kotlin and Java classes. Native libraries and resources are big and
+      // would bury them; the Binary and resource shares below still count them.
+      else if(f.type==='CLASS')allFiles.push(entry);
     });
   });
   allFiles.sort(function(a,b){return b.size-a.size;});
@@ -1354,6 +1356,10 @@ var OFF_SWITCHES=['-dontshrink','-dontobfuscate','-dontoptimize'];
 function offSwitchesOf(c){
   return flagsOf(c.proguardRules||[]).filter(function(f){return OFF_SWITCHES.indexOf(f.label)!==-1;});
 }
+// The Internal/External toggle also decides whose rules a card lists, not just which cards show:
+// with only Internal on, an external library's rules are not part of the picture.
+function sourceVisible(name){return sourceIsInternal(name)?proguardFilters.internal:proguardFilters.external;}
+function visibleImpacts(reach){return reach?reach.affectedBy.filter(function(i){return sourceVisible(i.source);}):[];}
 function sourceIsInternal(name){var c=compByName[name];return !!c&&isInternal(c);}
 function shareText(n,of){
   var p=of?n/of*100:0;
@@ -1370,19 +1376,23 @@ var MAX_RULES=3;
 var culpritCost={};
 
 function renderProguardTab(){
-  var withRules=report.components.filter(hasProguardRules);
-  culpritCost={};
-  culpritsOf(report.components).forEach(function(e){culpritCost[e.name]=e;});
-  var all=culpritsOf(report.components);
   compByName={};
   report.components.forEach(function(c){compByName[c.name]=c;});
+  // One rule for the whole tab: a component counts when its kind (Internal or External) is on, as a
+  // rule owner and as the code those rules reach. A pair of the two shows only when both are on.
+  // The summary, the top lists, the panels and every card read from the same two sets below.
+  var shown=report.components.filter(function(c){return isInternal(c)?proguardFilters.internal:proguardFilters.external;});
+  var withRules=shown.filter(hasProguardRules);
+  var all=culpritsOf(shown).filter(function(e){return sourceVisible(e.name);});
+  culpritCost={};
+  all.forEach(function(e){culpritCost[e.name]=e;});
   var dead=withRules.reduce(function(s,c){return s+deadRules(c);},0);
   var covered=withRules.reduce(function(s,c){return s+coveredRules(c);},0);
   var deadComps=withRules.filter(function(c){return deadRules(c)>0;}).length;
   var issues=withRules.filter(function(c){return flagsOf(c.proguardRules).length||deadRules(c);});
   var reclaim=all.reduce(function(s,e){return s+e.only;},0);
   var reclaimInt=all.filter(function(e){return sourceIsInternal(e.name);}).reduce(function(s,e){return s+e.only;},0);
-  var internal=report.components.filter(isInternal);
+  var internal=shown.filter(isInternal);
   var internalWith=withRules.filter(isInternal).length;
   var card=function(cls,title,value,label,sub,valueCls,tip,target){
     return '<div class="summary-card '+cls+'"'+(target?' data-goto="block" data-target="'+target+'" title="Click to jump to the list below"':'')+(!target&&tip?' title="'+esc(tip)+'"':'')+'><h3>'+title+'</h3><div class="value'+(valueCls?' '+valueCls:'')+'">'+value+'</div>'+
@@ -1400,18 +1410,12 @@ function renderProguardTab(){
       dead?'rules that match nothing in this build':'Every rule matches something',
       (dead?'in '+deadComps+' '+plural(deadComps,'component'):'')+
         (covered?(dead?' \u00b7 ':'')+covered+' more covered by other rules':''),'','','proguardFlags')+
-    card('','Ship rules',withRules.length,'of '+report.components.length+' components',
-      internal.length?'Internal '+internalWith+' of '+internal.length+' \u00b7 External '+(withRules.length-internalWith)+' of '+(report.components.length-internal.length):'','','','proguardComponents');
+    card('','Ship rules',withRules.length,'of '+shown.length+' components',
+      internal.length?'Internal '+internalWith+' of '+internal.length+' \u00b7 External '+(withRules.length-internalWith)+' of '+(shown.length-internal.length):'','','','proguardComponents');
 
-  var shown=report.components.filter(function(c){
-    return (isInternal(c)&&proguardFilters.internal)||(!isInternal(c)&&proguardFilters.external);
-  });
-  // Filtered by the component the rules reach: the library doing the keeping is usually external
-  // while the code it keeps is internal, and that pairing is what the chips are about.
-  var culprits=culpritsOf(shown);
   renderAnatomy(shown);
-  renderCrossPanel(culprits);
-  renderTeamsPanel(culprits);
+  renderCrossPanel(all);
+  renderTeamsPanel(all);
 
   var comps=shown.filter(hasProguardStory);
   // Most worrying first: what a component's own rules cost others, then rules leaving their
@@ -1567,11 +1571,12 @@ function renderRuleCard(component,i){
   var id='r'+i;
   var rules=component.proguardRules||[];
   var flags=flagsOf(rules);
-  var cross=crossRules(component);
   var cost=culpritCost[component.name];
+  // Only while the component it reaches is on screen: the filter can hide the other end, and then there is no cost to show.
+  var cross=cost?crossRules(component):0;
   var outside=outsideRules(component);
   var reach=component.proguardReach;
-  var by=reach?reach.affectedBy.length:0;
+  var by=visibleImpacts(reach).length;
   return '<div class="rule-card" data-comp="'+attrOf(component.name)+'">'+
     '<div class="module-header rule-header" data-rule-id="'+id+'">'+
     '<div class="module-info"><div class="module-name-row">'+esc(component.name)+'</div>'+
@@ -1667,7 +1672,13 @@ function renderVerdict(c){
     if(m&&m.count)lines.push((own?'They also pin':'They pin')+' '+m.count.toLocaleString('en-US')+' '+plural(m.count,'member')+' in '+m.classes+
       ' '+(m.classes===1?'class':'classes')+' (R8 sizes no member; those classes are '+formatBytes(m.bytes)+', the most this can hold). Not dead: the rules do work, so they stay until the reflection they guard is gone.');
   }
-  if(reach&&reach.othersKept.bytes){
+  var seen=visibleImpacts(reach);
+  if(reach&&seen.length<reach.affectedBy.length){
+    // Some owners are filtered out, so the headline counts only the rest. What they keep alone is
+    // exact; what they keep together would need the classes, which a card does not carry.
+    var alone=seen.reduce(function(sum,i){return sum+i.onlyTheirs.bytes;},0);
+    if(seen.length)lines.push('The '+(proguardFilters.internal?'internal':'external')+' components\u2019 rules keep '+formatBytes(alone)+' of it that no other rule keeps.');
+  }else if(reach&&reach.othersKept.bytes){
     var top=reach.affectedBy[0];
     lines.push('Other components’ rules keep '+formatBytes(reach.othersKept.bytes)+' ('+shareText(reach.othersKept.bytes,reach.bytes)+
       ') of it'+(top&&top.onlyTheirs.bytes?', most of it '+esc(top.source)+' ('+formatBytes(top.onlyTheirs.bytes)+' alone)':'')+'.');
@@ -1699,12 +1710,15 @@ function renderReach(reach){
       '<span><i class="none"></i>Kept by generated rules '+formatBytes(reach.generatedKept.bytes)+' ('+reach.generatedKept.classes+'): '+
       esc(reach.generatedBy.slice(0,3).join(', '))+(reach.generatedBy.length>3?' and '+(reach.generatedBy.length-3)+' more':'')+'</span></div>';
   }
-  var top=Math.max.apply(null,reach.affectedBy.map(function(i){return i.kept.bytes;}).concat(0));
-  var impacts=reach.affectedBy.map(function(i){
+  var seen=visibleImpacts(reach);
+  var hidden=reach.affectedBy.length-seen.length;
+  var top=Math.max.apply(null,seen.map(function(i){return i.kept.bytes;}).concat(0));
+  var impacts=seen.map(function(i){
     return impactRow(i.source,i.classes+(i.classes===1?' class':' classes'),i.kept.bytes,i.onlyTheirs.bytes,top,i.rules,sourceBadges(i.source),i.members&&i.members.count);
   }).join('');
   return '<div class="pg-reach" data-scope="reach">'+bar+
-    (impacts?'<div class="reach-title" style="margin-top:18px">Kept by rules of other components</div>'+impacts:'')+'</div>';
+    (impacts?'<div class="reach-title" style="margin-top:18px">Kept by rules of other components'+
+      (hidden?' <span style="font-weight:400;text-transform:none;letter-spacing:0">\u00b7 '+hidden+' hidden by the filter ('+(proguardFilters.internal?'external':'internal')+')</span>':'')+'</div>'+impacts:'')+'</div>';
 }
 
 function renderProguardFlags(issues){
