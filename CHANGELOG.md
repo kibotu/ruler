@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The live sample report names the Ruler version that made it. CI built it without a version, so the footer left it out.
+
 ## [4.7.0] - 2026-12-08
 
 ### Added

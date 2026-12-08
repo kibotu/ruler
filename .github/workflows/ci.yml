@@ -19,6 +19,8 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # `git describe` below needs the tags
 
       - uses: actions/setup-java@v6
         with:
@@ -43,7 +45,9 @@ jobs:
 
       # The release variant runs R8, which is what the ProGuard analysis reads. Keep it on PRs.
       - name: Analyze the sample app
-        run: ./gradlew -p sample check --stacktrace
+        # The report footer names the Ruler version, so give the build one: the last release, plus
+        # how far main has moved since.
+        run: ./gradlew -p sample check -Pversion="$(git describe --tags --match '[0-9]*')" --stacktrace
 
       - name: Prepare GitHub Pages site
         if: github.ref == 'refs/heads/main' && github.event_name == 'push'
