@@ -6,6 +6,7 @@ import com.kibotu.ruler.analysis.AppInfo
 import com.kibotu.ruler.analysis.ownership.OwnershipEntry
 import com.kibotu.ruler.analysis.ownership.OwnershipInfo
 import com.kibotu.ruler.model.AppFile
+import com.kibotu.ruler.model.ClassSurvival
 import com.kibotu.ruler.model.ComponentType
 import com.kibotu.ruler.model.FileType
 import com.kibotu.ruler.model.ProguardRuleFile
@@ -240,6 +241,22 @@ class ReportBuilderTest {
         assertThat(libComponent.proguardRules!!.single().content).isEqualTo(KEEP)
         // Components without rules stay null, so the card renders no section.
         assertThat(report.components.find { it.name == ":app" }!!.proguardRules).isNull()
+    }
+
+    @Test
+    fun `says how many of a component's classes made it into the app`() {
+        val components = mapOf(
+            DependencyComponent(":lib", ComponentType.INTERNAL) to listOf(AppFile("com.example.lib.Api", FileType.CLASS, 10, 20)),
+        )
+        val shipped = mapOf(":lib" to setOf("com.example.lib.Api", "com.example.lib.Gone", "com.example.lib.AlsoGone"))
+
+        val survival = builder.build(appInfo, components, emptyMap(), null, false, archiveClasses = shipped)
+            .components.single().classSurvival
+        val unknown = builder.build(appInfo, components, emptyMap(), null, false).components.single().classSurvival
+
+        assertThat(survival).isEqualTo(ClassSurvival(shipped = 3, inApp = 1))
+        // Without the archive's classes there is nothing to compare, so nothing is claimed.
+        assertThat(unknown).isNull()
     }
 
     @Test

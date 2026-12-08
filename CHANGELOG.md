@@ -7,6 +7,46 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.6.0] - 2026-12-08
+
+### Added
+
+- A covered rule now names the rule that covers it, printed under the line in the rule file: its text, which
+  component's file holds it and the line ("covered by `-keepclassmembers class a.**` (core, line 9)").
+  `coveredByRules` on rule flags in `report.json`.
+- Rules that keep members but no class (`-keepclassmembers`) no longer read as "keeps 0 B, does nothing".
+  With R8's `configanalyzer.html`, the card says how many fields and methods they pin and in how many
+  classes ("They pin 20,219 members in 744 classes"). R8 sizes no member, so the size shown is that of the
+  declaring classes, the most they can hold. Such rules are not dead, and are no longer called so.
+  `ownMembers` on `proguardReach`, `members` on its rule impacts, in `report.json`.
+- Badges and summary cards on the ProGuard tab are clickable: they open the component's card and jump to the
+  first matching rule line, or to the glossary entry. Hover texts say where a click goes.
+
+- Every card on the ProGuard tab ends its verdict with what to do: **Overstepping** (rules reaching other
+  components, with the size kept, or the members pinned where R8 sizes none), **Bad rules** (app-wide
+  switches, broad keeps), **Cleanup** (dead or covered rules), or **Nothing to fix**. External libraries are
+  told to upgrade, report or `ignoreFrom(...)` (the coordinate is filled in), internal ones name the owning team.
+- A short "How to read this tab" box at the top, for people new to R8 rules.
+
+- A grey "kept by generated rules" badge, and a line in the keep reach, for classes kept by rules that sit in no
+  component's rule file (AGP's defaults and generated rules, project modules). It names where R8 says they
+  came from. `generatedKept` and `generatedBy` on `proguardReach`.
+
+- "In the app" on each ProGuard card: how many of a library's classes survived R8, as a share, with the removed,
+  merged or inlined remainder in the tooltip and verdict. Counted in classes, since dropped code has no size in the
+  report. Needs the mapping file. `classSurvival` on components in `report.json`.
+
+### Changed
+
+- "Not kept by name" is now "Not kept by a rule", and the three parts of the keep bar have hover texts and a glossary
+  section ("The keep bar"), since nothing explained them.
+- Components whose rules only pin members now rank and show in "Who pins your code" with a member count
+  instead of looking free.
+- The glossary at the bottom of the ProGuard tab is collapsed by default, shows each badge in its page colour,
+  grouped by what it asks of you (red reaches, yellow judgement call, purple and blue can go, grey context), and defines every badge
+  (cross-dependency, outside namespace, all classes, by hierarchy, dead, covered, affected by), and explains
+  keeps versus pinned members and when a rule should stay.
+
 ## [4.5.0] - 2026-12-04
 
 ### Changed
@@ -378,7 +418,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Extracted non-Gradle specific code to `ruler-common`.
 
-[Unreleased]: https://github.com/kibotu/ruler/compare/4.4.0...main
+[Unreleased]: https://github.com/kibotu/ruler/compare/4.6.0...main
+[4.6.0]: https://github.com/kibotu/ruler/compare/4.5.0...4.6.0
 [4.4.0]: https://github.com/kibotu/ruler/compare/4.3.0...4.4.0
 [4.3.0]: https://github.com/kibotu/ruler/compare/4.2.0...4.3.0
 [4.2.0]: https://github.com/kibotu/ruler/compare/4.1.0...4.2.0

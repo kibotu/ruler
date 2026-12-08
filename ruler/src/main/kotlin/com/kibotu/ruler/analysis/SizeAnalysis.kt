@@ -34,6 +34,8 @@ class SizeAnalysis(
     private val config: RulerConfig,
     private val dependencyEntries: List<DependencyEntry>,
     private val proguardRules: Map<String, List<ProguardRuleFile>> = emptyMap(),
+    /** Classes each component's archives hold, to tell what R8 dropped. Needs [mappingFile] to be comparable. */
+    private val archiveClasses: Map<String, Set<String>> = emptyMap(),
     private val mappingFile: File? = null,
     private val resourceMappingFile: File? = null,
     private val unstrippedNativeFiles: List<File> = emptyList(),
@@ -87,6 +89,8 @@ class SizeAnalysis(
             proguardRules = proguardRules,
             // R8 writes it next to the mapping it produced, so the mapping file already stands for it.
             keepRadiusFile = mappingFile?.resolveSibling(KeepRadiusParser.FILE_NAME),
+            // Without a mapping the app's class names are obfuscated, and comparing them says nothing.
+            archiveClasses = if (mappingFile != null) archiveClasses else emptyMap(),
         )
 
         val json = JsonReporter().write(report, config.reportDir)

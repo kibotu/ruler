@@ -111,6 +111,36 @@ class ProguardRuleExtractor {
         return RuleScope.entries.firstOrNull { it in scopes }
     }
 
+    /**
+     * The classes each component's archives hold before R8 touches them, by name. Comparing them with
+     * what the app contains says how much of a library made it in.
+     */
+    fun classesOf(archives: List<RuleArchive>): Map<String, Set<String>> =
+        archives.groupBy { DependencyComponent.of(it.component).name }
+            .mapValues { (_, archives) -> archives.flatMapTo(HashSet(), ::classNamesOf) }
+            .filterValues { it.isNotEmpty() }
+
+    private fun classNamesOf(archive: RuleArchive): List<String> = when {
+        archive.file.isDirectory -> archive.file.walkTopDown().filter { it.extension == "class" }
+            .map { it.relativeTo(archive.file).invariantSeparatorsPath }.let(::classNames)
+        archive.file.extension.equals("aar", ignoreCase = true) -> ZipFile(archive.file).use { aar ->
+            aar.getEntry(CLASSES_JAR)?.let { classesJar ->
+                ZipInputStream(aar.getInputStream(classesJar)).use { zip -> classNames(generateSequence { zip.nextEntry }.map { it.name }) }
+            }.orEmpty()
+        }
+        archive.file.extension.equals("jar", ignoreCase = true) ->
+            ZipFile(archive.file).use { classNames(it.entries().asSequence().map(ZipEntry::getName)) }
+        else -> emptyList()
+    }
+
+    /** `com/a/B$C.class` to `com.a.B$C`, without module and package descriptors or multi-release copies. */
+    private fun classNames(entries: Sequence<String>): List<String> = entries
+        .filter { it.endsWith(".class") && !it.startsWith("META-INF/") }
+        .map { it.removeSuffix(".class") }
+        .filter { !it.endsWith("module-info") && !it.endsWith("package-info") }
+        .map { it.replace('/', '.') }
+        .toList()
+
     /** The package of every class an archive holds; for an AAR, those of its `classes.jar`. */
     private fun packagesOf(archive: RuleArchive): List<String> = when {
         archive.file.isDirectory -> archive.file.walkTopDown().filter { it.extension == "class" }

@@ -18,4 +18,14 @@ data class AppComponent(
     val proguardRules: List<ProguardRuleFile>? = null,
     /** How the rules of other components reach this one. Null when none do. */
     val proguardReach: ProguardReach? = null,
+    /** How much of the component's own classes made it through R8. Null when it cannot be told. */
+    val classSurvival: ClassSurvival? = null,
 ) : FileContainer
+
+/**
+ * The classes a component's archives hold against those still in the app. R8 sizes nothing it
+ * removes, so this counts classes: a class that is gone was removed, merged into another or
+ * inlined, and its bytes are in no report.
+ */
+@Serializable
+data class ClassSurvival(val shipped: Int, val inApp: Int)

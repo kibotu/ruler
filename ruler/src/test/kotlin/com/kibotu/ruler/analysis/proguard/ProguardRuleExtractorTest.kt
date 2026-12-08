@@ -30,6 +30,27 @@ class ProguardRuleExtractorTest {
     }
 
     @Test
+    fun `lists the classes an archive holds, without descriptors and multi-release copies`() {
+        val jar = tempDir.resolve("lib.jar")
+        ZipOutputStream(jar.outputStream()).use { output ->
+            output.put("com/example/Foo.class", "x")
+            output.put("com/example/Foo\$Inner.class", "x")
+            output.put("module-info.class", "x")
+            output.put("com/example/package-info.class", "x")
+            output.put("META-INF/versions/9/com/example/Foo.class", "x")
+            output.put("com/example/readme.txt", "x")
+        }
+        val aar = tempDir.resolve("lib.aar")
+        ZipOutputStream(aar.outputStream()).use { output -> output.writeClassesJar("com/example/Bar.class" to "x") }
+
+        val classes = ProguardRuleExtractor().classesOf(
+            listOf(RuleArchive("com.example:lib:1.0", jar), RuleArchive("com.example:lib:1.0", aar)),
+        )
+
+        assertThat(classes).containsExactly("com.example:lib:1.0", setOf("com.example.Foo", "com.example.Foo\$Inner", "com.example.Bar"))
+    }
+
+    @Test
     fun `reads targeted R8 rules from inside the AAR's classes jar`() {
         val aar = tempDir.resolve("lib.aar")
         ZipOutputStream(aar.outputStream()).use { output ->

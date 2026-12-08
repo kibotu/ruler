@@ -2,7 +2,9 @@ package com.kibotu.ruler.analysis.proguard
 
 import com.google.common.truth.Truth.assertThat
 import com.kibotu.ruler.model.AppFile
+import com.kibotu.ruler.model.CoveringRule
 import com.kibotu.ruler.model.FileType
+import com.kibotu.ruler.model.Members
 import com.kibotu.ruler.model.Pinned
 import com.kibotu.ruler.model.ProguardRuleFile
 import com.kibotu.ruler.model.RuleFlag
@@ -324,6 +326,65 @@ class ProguardAnalyzerTest {
     }
 
     @Test
+    fun `a rule that keeps members but no class still shows what it pins`() {
+        val lib = ":lib"
+        val rules = mapOf(lib to listOf(rule("-keepclassmembers class com.example.lib.** { *; }")))
+        val radius = KeepRadius(
+            rules = listOf(keepRule(1, "-keepclassmembers class com.example.lib.**", lib, emptySet(), methods = 5,
+                members = mapOf("com.example.lib.Foo" to 2, "com.example.lib.Bar" to 3))),
+            keepers = emptyMap(),
+        )
+
+        val analysis = analyzer.analyze(files, rules, null, emptyList(), radius)
+
+        val reach = analysis.reach.getValue(lib)
+        assertThat(reach.ownKept).isEqualTo(Pinned(0, 0))
+        assertThat(reach.ownMembers).isEqualTo(Members(count = 5, classes = 2, bytes = 40))
+        // It keeps something, so it is neither dead nor covered.
+        assertThat(analysis.rules.getValue(lib).single().flags).isNull()
+    }
+
+    @Test
+    fun `members pinned by another component's rule are told apart from kept classes`() {
+        val core = "com.example:core:1.0"
+        val rules = mapOf(core to listOf(rule("-keepclassmembers class com.example.lib.** { *; }")))
+        val radius = KeepRadius(
+            rules = listOf(keepRule(1, "-keepclassmembers class com.example.lib.**", core, emptySet(), methods = 2,
+                members = mapOf("com.example.lib.Foo" to 2))),
+            keepers = emptyMap(),
+        )
+
+        val impact = analyzer.analyze(files, rules, null, emptyList(), radius).reach.getValue(":lib").affectedBy.single()
+
+        assertThat(impact.kept).isEqualTo(Pinned(0, 0))
+        assertThat(impact.members).isEqualTo(Members(count = 2, classes = 1, bytes = 10))
+        assertThat(impact.rules.single().members).isEqualTo(2)
+    }
+
+    @Test
+    fun `classes kept by rules no rule file holds are told apart, with where they came from`() {
+        val core = "com.example:core:1.0"
+        val rules = mapOf(core to listOf(rule("-keep class com.example.core.Core")))
+        val radius = KeepRadius(
+            rules = listOf(
+                keepRule(1, "-keep class com.example.core.Core", core, setOf("com.example.core.Core")),
+                // From AGP's generated file: no coordinate, and its text and line are in no bundled file.
+                KeepRule(2, "-keep class com.example.lib.Foo", "/build/aapt_rules.txt", null, 40, setOf("DONT_SHRINK"),
+                    setOf("com.example.lib.Foo"), 0, 0),
+            ),
+            keepers = mapOf("com.example.core.Core" to setOf(1), "com.example.lib.Foo" to setOf(2)),
+        )
+
+        val reach = analyzer.analyze(files, rules, ":app", emptyList(), radius).reach
+
+        // :lib ships no rules and no bundled rule matched it, yet something keeps part of it.
+        assertThat(reach.getValue(":lib").generatedKept).isEqualTo(Pinned(1, 10))
+        assertThat(reach.getValue(":lib").generatedBy).containsExactly("aapt_rules.txt")
+        assertThat(reach.getValue(core).generatedKept).isEqualTo(Pinned(0, 0))
+        assertThat(reach).doesNotContainKey(":app")
+    }
+
+    @Test
     fun `R8 names the rules that matched nothing`() {
         val core = "com.example:core:1.0"
         val rules = mapOf(
@@ -403,14 +464,16 @@ class ProguardAnalyzerTest {
 
         assertThat(flags.map { it.line to it.scope }).containsExactly(1 to RuleScope.REDUNDANT)
         assertThat(flags.single().coveredBy).containsExactly(lib)
+        // And which of its rules does it, so the line can be found.
+        assertThat(flags.single().coveredByRules).containsExactly(CoveringRule("-keepclassmembers class com.example.lib.**", lib, 3))
     }
 
     private fun keepRule(
         id: Int, text: String, coordinate: String?, classes: Set<String>,
-        methods: Int = 0, subsumedBy: Set<Int> = emptySet(),
+        methods: Int = 0, subsumedBy: Set<Int> = emptySet(), members: Map<String, Int> = emptyMap(),
     ) = KeepRule(
         id = id, text = text, file = null, coordinate = coordinate, line = id,
-        constraints = setOf("DONT_SHRINK"), classes = classes, fields = 0, methods = methods, subsumedBy = subsumedBy,
+        constraints = setOf("DONT_SHRINK"), classes = classes, fields = 0, methods = methods, members = members, subsumedBy = subsumedBy,
     )
 
     private fun cls(name: String, size: Long) = AppFile(name, FileType.CLASS, size, size)
