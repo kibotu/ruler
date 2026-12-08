@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- The report footer names the Ruler version that wrote it, links to the project and has a coffee button.
+  `rulerVersion` in `report.json`.
+- The README says what the numbers mean: an estimate close to what Play delivers, and which `aapt2` measures.
+- `.gitleaks.toml` allows the public debug keystore that Ruler signs its measuring APKs with.
+
+### Changed
+
+- Ruler measures with the `aapt2` that the Android Gradle plugin picks, rather than the newest build-tools in the
+  SDK. The task no longer fingerprints the whole SDK directory, so its cache key follows the tool it uses.
+- Bloaty is found by searching the `PATH` rather than by running `which`, which makes it work on Windows. Ruler says
+  so, once, when native libraries are configured and Bloaty is missing, and no longer copies a library it cannot read.
+- The ownership file is read as plain data only, and says what is wrong when it is not a list of entries.
+- The device specification is built as JSON, not pasted together as text.
+- CI no longer publishes build scans.
+
 ## [4.6.1] - 2026-12-08
 
 ### Fixed

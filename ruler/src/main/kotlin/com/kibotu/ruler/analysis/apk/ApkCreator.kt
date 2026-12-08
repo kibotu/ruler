@@ -1,28 +1,28 @@
 package com.kibotu.ruler.analysis.apk
 
-import com.android.SdkConstants
 import com.android.bundle.Commands.BuildApksResult
 import com.android.bundle.Devices
-import com.android.prefs.AndroidLocationsSingleton
-import com.android.repository.api.ProgressIndicatorAdapter
-import com.android.sdklib.repository.AndroidSdkHandler
 import com.android.tools.build.bundletool.androidtools.Aapt2Command
 import com.android.tools.build.bundletool.commands.BuildApksCommand
 import com.android.tools.build.bundletool.device.DeviceSpecParser
 import com.android.tools.build.bundletool.model.Password
 import com.android.tools.build.bundletool.model.SigningConfiguration
 import com.kibotu.ruler.analysis.DeviceSpec
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
 import java.io.File
 import java.io.StringReader
-import java.nio.file.Path
 import java.util.Optional
 
 /**
  * Splits an app bundle into the APKs that one device receives.
  *
- * @param androidSdkDir Android SDK root, used to locate aapt2. Falls back to `ANDROID_HOME`.
+ * @param aapt2 The aapt2 of the build, which the Android Gradle plugin picks, so that two machines
+ *  measure with the same tool whatever else their SDK holds.
  */
-class ApkCreator(private val androidSdkDir: File? = null) {
+class ApkCreator(private val aapt2: File) {
 
     /**
      * @param targetDir Where to write the APKs. Ruler deletes the current contents.
@@ -39,7 +39,7 @@ class ApkCreator(private val androidSdkDir: File? = null) {
             .setBundlePath(bundleFile.toPath())
             .setOutputFile(targetDir.toPath())
             .setDeviceSpec(deviceSpec.toBundletoolSpec())
-            .setAapt2Command(Aapt2Command.createFromExecutablePath(aapt2Location()))
+            .setAapt2Command(Aapt2Command.createFromExecutablePath(aapt2.toPath()))
             .setOutputFormat(BuildApksCommand.OutputFormat.DIRECTORY)
             .setSigningConfiguration(debugSigningConfiguration())
             .build()
@@ -50,27 +50,13 @@ class ApkCreator(private val androidSdkDir: File? = null) {
 
     /** Ruler's singular abi and locale become bundletool's repeated supported_abis and locales. */
     private fun DeviceSpec.toBundletoolSpec(): Devices.DeviceSpec {
-        val json = """
-            {
-                "supportedAbis": ["$abi"],
-                "supportedLocales": ["$locale"],
-                "screenDensity": $screenDensity,
-                "sdkVersion": $sdkVersion
-            }
-        """.trimIndent()
-        return DeviceSpecParser.parseDeviceSpec(StringReader(json))
-    }
-
-    private fun aapt2Location(): Path {
-        val sdkDir = androidSdkDir ?: File(
-            checkNotNull(System.getenv("ANDROID_HOME")) { "Missing 'ANDROID_HOME' environment variable" },
-        )
-        val sdkHandler = AndroidSdkHandler.getInstance(AndroidLocationsSingleton, sdkDir.toPath())
-        val progress = object : ProgressIndicatorAdapter() { /* No progress reporting. */ }
-        val buildTools = checkNotNull(sdkHandler.getLatestBuildTool(progress, true)) {
-            "No Android build-tools found in $sdkDir"
+        val json = buildJsonObject {
+            putJsonArray("supportedAbis") { add(JsonPrimitive(abi)) }
+            putJsonArray("supportedLocales") { add(JsonPrimitive(locale)) }
+            put("screenDensity", screenDensity)
+            put("sdkVersion", sdkVersion)
         }
-        return buildTools.location.resolve(SdkConstants.FN_AAPT2)
+        return DeviceSpecParser.parseDeviceSpec(StringReader(json.toString()))
     }
 
     /** Signs with Ruler's own debug key so that bundletool writes the /META-INF entries that the APKs

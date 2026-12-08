@@ -53,7 +53,7 @@ class RulerPlugin : Plugin<Project> {
                     )
 
                     task.projectPath.set(project.path)
-                    task.sdkDirectory.set(androidComponents.sdkComponents.sdkDirectory)
+                    task.aapt2.set(androidComponents.sdkComponents.aapt2)
 
                     task.appInfo.set(appInfo(project, variant))
                     task.deviceSpec.set(deviceSpec(ruler))

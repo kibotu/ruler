@@ -14,4 +14,6 @@ data class AppReport(
     val dynamicFeatures: List<DynamicFeature>,
     /** Whether the ProGuard analysis rests on what R8 reports it kept, rather than on matching class names. */
     val proguardVerifiedByR8: Boolean = false,
+    /** The Ruler that wrote this report. Empty when it ran from a source checkout. */
+    val rulerVersion: String = "",
 ) : Measurable
