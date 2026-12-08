@@ -140,4 +140,22 @@ class OwnershipFileParserTest {
 
         assertThat(entries.single().owners).containsExactly("app", "lib-team").inOrder()
     }
+
+    @Test
+    fun `refuses tags that would instantiate classes`() {
+        val file = tempDir.resolve("ownership.yaml").apply {
+            writeText("- !!java.io.File [/tmp/x]\n")
+        }
+
+        assertThrows<IllegalStateException> { parser.parse(file) }
+    }
+
+    @Test
+    fun `names the problem when the file is not a list`() {
+        val file = tempDir.resolve("ownership.yaml").apply { writeText("identifier: :app\nowner: team\n") }
+
+        val error = assertThrows<IllegalStateException> { parser.parse(file) }
+
+        assertThat(error).hasCauseThat().hasMessageThat().contains("list")
+    }
 }

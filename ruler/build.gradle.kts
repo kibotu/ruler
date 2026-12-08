@@ -139,6 +139,13 @@ listOf("apiElements", "runtimeElements").forEach { name ->
     }
 }
 
+// The report footer names the version that wrote it.
+tasks.processResources {
+    val version = project.version.toString()
+    inputs.property("version", version)
+    filesMatching("ruler.properties") { expand("version" to version) }
+}
+
 // Apache 2.0 requires the license and the attribution notice to travel with the artifact.
 tasks.withType<Jar>().configureEach {
     from(rootDir) {

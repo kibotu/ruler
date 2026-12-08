@@ -1,9 +1,7 @@
-> Ruler is a fork of [Spotify's Ruler][upstream]. That project has not had meaningful
-maintenance for over a year. This fork keeps the Android size analysis workflow alive and
-replaces the multi-module Kotlin/React frontend with a single HTML template — the same
-approach as [Caliper][caliper], its iOS equivalent, whose report format it matches.
-Against upstream, the analysis runs faster and, on the one medium-sized app we measured, the
-HTML report came out about two thirds smaller and rendered faster. Your numbers will differ.
+> Ruler is a fork of [Spotify's Ruler][upstream], which has not seen meaningful maintenance in
+over a year. This fork keeps the Android size analysis workflow alive and replaces the
+multi-module Kotlin/React frontend with a single HTML template, the same approach as
+[Caliper][caliper], its iOS equivalent, whose report format it matches.
 
 <img src="docs/logo.png" width="50%" />
 
@@ -124,6 +122,16 @@ tasks.configureEach {
 Requires JDK 21+. Built and tested against Gradle 9.9.2 and Android Gradle Plugin 9.5.2. Older AGP
 versions are not tested, so if you run one and it works (or doesn't), please open an issue.
 
+### What the numbers mean
+
+Ruler splits your bundle with [bundletool][bundletool] for the one device you describe, then
+measures the APKs that come out. That is close to what Play delivers to such a device, but it is
+an estimate: Play does its own signing and compression, so expect small differences against the
+Play Console. Compare Ruler with Ruler, build over build, and it does its job.
+
+It uses the `aapt2` of the build-tools your Android Gradle plugin picks, so a laptop and CI that
+build the same app measure with the same tool.
+
 > **Resolving the plugin.** The snippet above resolves from the Gradle Plugin Portal. To take
 > it from Maven Central instead, add `mavenCentral()` to `pluginManagement.repositories` in
 > `settings.gradle.kts`.
@@ -171,7 +179,7 @@ ruler {
 | `staticDependenciesFile` | `RegularFile` | none | JSON file of manual attribution rules. |
 | `omitFileBreakdown` | `Boolean` | `false` | Omit the file lists from both reports. |
 | `unstrippedNativeFiles` | `List<RegularFile>` | empty | Unstripped `.so` files for Bloaty. |
-| `bloatyPath` | `String` | `which bloaty` | Path to the Bloaty executable. |
+| `bloatyPath` | `String` | first `bloaty` on the `PATH` | Path to the Bloaty executable. |
 | `verification.downloadSizeThreshold` | `Long` | unlimited | Maximum download size in bytes. |
 | `verification.installSizeThreshold` | `Long` | unlimited | Maximum install size in bytes. |
 
@@ -399,6 +407,7 @@ attribution, and the Gradle task wiring. The ProGuard analysis, ownership view, 
 are new in this fork. [NOTICE](NOTICE) carries the original attribution.
 
  [bloaty]: https://github.com/google/bloaty
+ [bundletool]: https://github.com/google/bundletool
  [upstream]: https://github.com/spotify/ruler
  [caliper]: https://github.com/kibotu/caliper
  [library-rules]: https://developer.android.com/topic/performance/app-optimization/library-optimization

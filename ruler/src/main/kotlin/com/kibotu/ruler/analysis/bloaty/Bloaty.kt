@@ -11,17 +11,21 @@ private const val CSV_COLUMNS = 3
 private const val TIMEOUT_MINUTES = 5L
 
 /** Reads native library size per compile unit with the Bloaty CLI. */
-class Bloaty(path: String? = null) {
+class Bloaty(
+    path: String? = null,
+    private val log: (String) -> Unit = {},
+    private val searchPath: String = System.getenv("PATH").orEmpty(),
+) {
 
-    private val executable: String? by lazy {
-        (path ?: run("which", "bloaty").singleOrNull())?.takeIf(String::isNotEmpty)
-    }
+    private val executable: String? by lazy { path ?: onPath() }
+
+    private var warned = false
 
     /** Empty when Bloaty is not installed, or the unstripped library is missing. Bloaty needs the
      *  debug symbols that stripping removes. */
     fun parseCompileUnits(bytes: ByteArray, debugFile: File?): List<ApkEntry.Default> {
-        val bloaty = executable ?: return emptyList()
         if (debugFile == null) return emptyList()
+        val bloaty = executable ?: return emptyList<ApkEntry.Default>().also { warnMissing() }
 
         val library = File.createTempFile("native-lib", ".so")
         try {
@@ -42,6 +46,20 @@ class Bloaty(path: String? = null) {
         } finally {
             library.delete()
         }
+    }
+
+    /** Looks the way a shell does, so that it works wherever Gradle does, without `which`. */
+    private fun onPath(): String? = searchPath
+        .split(File.pathSeparator)
+        .filter(String::isNotEmpty)
+        .flatMap { dir -> listOf("bloaty", "bloaty.exe").map { File(dir, it) } }
+        .firstOrNull { it.isFile && it.canExecute() }
+        ?.path
+
+    private fun warnMissing() {
+        if (warned) return
+        warned = true
+        log("Skipping the native breakdown: Bloaty is not on the PATH. Install it or set ruler { bloatyPath }.")
     }
 
     /**

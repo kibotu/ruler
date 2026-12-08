@@ -23,6 +23,29 @@ class BloatyTest {
     }
 
     @Test
+    fun `says once that bloaty is missing`(@TempDir tempDir: File) {
+        val debugFile = tempDir.resolve("libsample.so").apply { writeText("debug") }
+        val messages = mutableListOf<String>()
+        val bloaty = Bloaty(log = messages::add, searchPath = tempDir.absolutePath)
+
+        bloaty.parseCompileUnits("stripped".toByteArray(), debugFile)
+        bloaty.parseCompileUnits("stripped".toByteArray(), debugFile)
+
+        assertThat(messages).hasSize(1)
+        assertThat(messages.single()).contains("bloatyPath")
+    }
+
+    @Test
+    fun `finds bloaty on the search path`(@TempDir tempDir: File) {
+        val debugFile = tempDir.resolve("libsample.so").apply { writeText("debug") }
+        fakeBloaty(tempDir, "compileunits,vmsize,filesize", "../../a.cc,1,2")
+
+        val units = Bloaty(searchPath = tempDir.absolutePath).parseCompileUnits("x".toByteArray(), debugFile)
+
+        assertThat(units.map { it.name }).containsExactly("/a.cc")
+    }
+
+    @Test
     fun `parses the csv that bloaty prints`(@TempDir tempDir: File) {
         val debugFile = tempDir.resolve("libsample.so").apply { writeText("debug") }
         val fakeBloaty = fakeBloaty(

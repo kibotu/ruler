@@ -64,7 +64,7 @@ class SizeAnalysis(
 
     /** Reads every APK of every feature and turns its entries into de-obfuscated app files. */
     private fun filesPerFeature(): Map<String, List<AppFile>> {
-        val apkParser = ApkParser(unstrippedNativeFiles, bloatyPath)
+        val apkParser = ApkParser(unstrippedNativeFiles, bloatyPath, log)
         val apkSanitizer = ApkSanitizer(
             classNameSanitizer,
             ResourceNameSanitizer(resourceMappingFile),

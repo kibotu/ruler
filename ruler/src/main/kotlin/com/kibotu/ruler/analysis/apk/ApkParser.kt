@@ -11,9 +11,10 @@ import java.util.zip.ZipFile
 class ApkParser(
     private val unstrippedNativeFiles: List<File> = emptyList(),
     bloatyPath: String? = null,
+    log: (String) -> Unit = {},
 ) {
 
-    private val bloaty = Bloaty(bloatyPath)
+    private val bloaty = Bloaty(bloatyPath, log)
 
     /** Returns every entry of [apkFile], with DEX files unpacked into classes. */
     fun parse(apkFile: File): List<ApkEntry> {
@@ -43,10 +44,10 @@ class ApkParser(
                             name = name,
                             downloadSize = downloadSize,
                             installSize = installSize,
-                            units = bloaty.parseCompileUnits(
-                                bytes = zipFile.getInputStream(zipEntry).readBytes(),
-                                debugFile = debugFileFor(name),
-                            ),
+                            // Without debug symbols there is nothing to read, so skip the copy too.
+                            units = debugFileFor(name)?.let { debugFile ->
+                                bloaty.parseCompileUnits(zipFile.getInputStream(zipEntry).readBytes(), debugFile)
+                            }.orEmpty(),
                         )
 
                         // Some build systems emit resources under /lib/res/ instead of /res/.

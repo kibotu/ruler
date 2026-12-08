@@ -6,6 +6,7 @@ import com.kibotu.ruler.analysis.ownership.OwnershipInfo
 import com.kibotu.ruler.analysis.proguard.ProguardAnalyzer
 import com.kibotu.ruler.model.AppComponent
 import com.kibotu.ruler.model.AppFile
+import com.kibotu.ruler.RulerVersion
 import com.kibotu.ruler.model.AppReport
 import com.kibotu.ruler.model.ClassSurvival
 import com.kibotu.ruler.model.DynamicFeature
@@ -69,6 +70,7 @@ class ReportBuilder {
                 )
             }.sortedWith(largestFirst),
             proguardVerifiedByR8 = proguard.verified,
+            rulerVersion = RulerVersion.current,
             dynamicFeatures = features.map { (feature, files) ->
                 val declaredOwners = ownershipInfo?.owners(feature)
                 val (owner, additionalOwners) = splitOwners(declaredOwners)

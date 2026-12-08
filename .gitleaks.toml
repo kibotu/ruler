@@ -1,0 +1,13 @@
+title = "Ruler"
+
+[extend]
+useDefault = true
+
+# Ruler signs the APKs it measures with a debug key that ships on purpose, so that bundletool writes
+# the same META-INF entries as Play. The APKs are measured, never installed. See ApkCreator.
+[[allowlists]]
+description = "Ruler's public debug keystore and its password"
+paths = [
+  '''ruler/src/main/resources/rulerDebug\.keystore''',
+  '''ruler/src/main/kotlin/com/kibotu/ruler/analysis/apk/ApkCreator\.kt''',
+]

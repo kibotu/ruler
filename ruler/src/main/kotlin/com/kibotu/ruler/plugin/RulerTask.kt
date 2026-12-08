@@ -1,5 +1,6 @@
 package com.kibotu.ruler.plugin
 
+import com.android.build.api.variant.Aapt2
 import com.kibotu.ruler.analysis.AppInfo
 import com.kibotu.ruler.analysis.DeviceSpec
 import com.kibotu.ruler.analysis.RulerConfig
@@ -22,9 +23,9 @@ import org.gradle.api.provider.Property
 import org.gradle.api.tasks.CacheableTask
 import org.gradle.api.tasks.Classpath
 import org.gradle.api.tasks.Input
-import org.gradle.api.tasks.InputDirectory
 import org.gradle.api.tasks.InputFile
 import org.gradle.api.tasks.InputFiles
+import org.gradle.api.tasks.Nested
 import org.gradle.api.tasks.Optional
 import org.gradle.api.tasks.OutputDirectory
 import org.gradle.api.tasks.PathSensitive
@@ -58,9 +59,9 @@ abstract class RulerTask : DefaultTask() {
     @get:Input
     abstract val projectPath: Property<String>
 
-    @get:InputDirectory
-    @get:PathSensitive(PathSensitivity.RELATIVE)
-    abstract val sdkDirectory: DirectoryProperty
+    /** AGP's own aapt2, which it fingerprints by version. The SDK directory is no input: it holds far more than this. */
+    @get:Nested
+    abstract val aapt2: Property<Aapt2>
 
     @get:Input
     abstract val appInfo: Property<AppInfo>
@@ -166,7 +167,7 @@ abstract class RulerTask : DefaultTask() {
         if (bundle.extension == "apk") {
             return mapOf(ApkCreator.BASE_FEATURE_NAME to listOf(bundle))
         }
-        return ApkCreator(sdkDirectory.asFile.get())
+        return ApkCreator(aapt2.get().executable.get().asFile)
             .createSplitApks(bundle, deviceSpec.get(), workingDir.asFile.get())
     }
 }

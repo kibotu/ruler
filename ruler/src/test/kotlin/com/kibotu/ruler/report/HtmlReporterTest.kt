@@ -63,8 +63,18 @@ class HtmlReporterTest {
 
         assertThat(file.name).isEqualTo("report.html")
         assertThat(targetDir.listFiles()!!.map(File::getName)).containsExactly("report.html")
-        assertThat(file.readText()).doesNotContain("http://")
-        assertThat(file.readText()).doesNotContain("https://")
+        // Links to the project are fine. Nothing may be fetched to render the page.
+        assertThat(file.readText()).doesNotContainMatch("""<(script|img|iframe)[^>]+src=["']?https?:""")
+        assertThat(file.readText()).doesNotContainMatch("""<link[^>]+rel=["']?stylesheet""")
+        assertThat(file.readText()).doesNotContainMatch("""url\(["']?https?:""")
+    }
+
+    @Test
+    fun `links to the project and the coffee button`(@TempDir targetDir: File) {
+        val html = reporter.write(report, targetDir).readText(Charsets.UTF_8)
+
+        assertThat(html).contains("""href="https://github.com/kibotu/ruler"""")
+        assertThat(html).contains("""href="https://buymeacoffee.com/kibotu"""")
     }
 
     @Test

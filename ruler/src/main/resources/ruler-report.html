@@ -259,6 +259,12 @@ select{padding:10px 15px;border:1px solid #ddd;border-radius:4px;font-size:14px;
 .pg-explainer p,.pg-explainer li{font-size:13px;color:#555}
 .pg-explainer code{background:#f0f0f0;padding:1px 5px;border-radius:3px;font-size:12px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
 .pg-explainer ul{margin:6px 0 6px 20px}
+.ruler-footer{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 30px;border-top:1px solid #e0e0e0;background:#fafafa;font-size:12px;color:#999}
+.ruler-footer a{color:inherit;text-decoration:none}
+.ruler-footer a:hover{color:#063773;text-decoration:underline}
+.ruler-footer .sep{margin:0 6px;opacity:.5}
+.coffee{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;border:1px solid #f0d78c;background:#fff8e1;color:#7a5b00!important;font-weight:600;transition:transform .15s,box-shadow .15s}
+.coffee:hover{text-decoration:none!important;transform:translateY(-1px);box-shadow:0 2px 6px rgba(122,91,0,.2)}
 @media(max-width:900px){.chart-grid-3{grid-template-columns:1fr}}
 </style>
 </head>
@@ -400,6 +406,11 @@ select{padding:10px 15px;border:1px solid #ddd;border-radius:4px;font-size:14px;
   <div id="dynamic" class="tab-content">
     <div class="dynamic-list" id="dynamicList"></div>
   </div>
+
+  <footer class="ruler-footer">
+    <span>Measured with <a href="https://github.com/kibotu/ruler" target="_blank" rel="noopener">Ruler</a><span id="rulerVersion"></span><span class="sep">&middot;</span><a href="https://github.com/kibotu/ruler" target="_blank" rel="noopener">GitHub</a></span>
+    <a class="coffee" href="https://buymeacoffee.com/kibotu" target="_blank" rel="noopener" title="Ruler is free and stays that way. A coffee keeps the commits coming.">&#9749; Buy me a coffee</a>
+  </footer>
 </div>
 
 <script type="application/json" id="ruler-report">__RULER_REPORT__</script>
@@ -830,6 +841,7 @@ document.querySelectorAll('.tab').forEach(function(tab){
 // Header
 (function(){
   var parts=['Version '+report.version,report.variant];
+  if(report.rulerVersion)document.getElementById('rulerVersion').textContent=' '+report.rulerVersion;
   document.getElementById('headerTitle').textContent='📱 '+report.name;
   document.getElementById('headerSubtitle').textContent=parts.join(' • ');
   if(report.dynamicFeatures&&report.dynamicFeatures.length)document.getElementById('tabDynamic').style.display='';
