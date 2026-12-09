@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.8.0] - 2026-12-09
+
 ### Added
 
 - `ruler-diff`, a small tool that shows what changed between two `report.json` files: totals, the components and
@@ -477,7 +479,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Extracted non-Gradle specific code to `ruler-common`.
 
-[Unreleased]: https://github.com/kibotu/ruler/compare/4.7.0...main
+[Unreleased]: https://github.com/kibotu/ruler/compare/4.8.0...main
+[4.8.0]: https://github.com/kibotu/ruler/compare/4.7.0...4.8.0
 [4.7.0]: https://github.com/kibotu/ruler/compare/4.6.1...4.7.0
 [4.6.1]: https://github.com/kibotu/ruler/compare/4.6.0...4.6.1
 [4.6.0]: https://github.com/kibotu/ruler/compare/4.5.0...4.6.0
