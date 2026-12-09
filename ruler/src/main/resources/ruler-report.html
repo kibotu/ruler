@@ -11,8 +11,8 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Roboto','Oxygen','
 header{background:linear-gradient(135deg,#063773 0%,#0a5aa8 100%);color:#fff;padding:30px}
 header h1{font-size:32px;margin-bottom:10px}
 header p{opacity:.9;font-size:14px}
-.tabs{display:flex;background:#f8f9fa;border-bottom:2px solid #e0e0e0}
-.tab{padding:15px 30px;cursor:pointer;font-weight:600;color:#666;border-bottom:3px solid transparent;transition:all .2s}
+.tabs{display:flex;background:#f8f9fa;border-bottom:2px solid #e0e0e0;overflow-x:auto;scrollbar-width:none}
+.tab{padding:15px 30px;cursor:pointer;font:inherit;font-weight:600;color:#666;background:none;border:0;border-bottom:3px solid transparent;margin-bottom:-2px;white-space:nowrap;transition:color .2s,background .2s,border-color .2s}
 .tab:hover{color:#063773;background:rgba(6,55,115,.05)}
 .tab.active{color:#063773;border-bottom-color:#063773;background:#fff}
 .tab-content{display:none}.tab-content.active{display:block}
@@ -22,25 +22,27 @@ header p{opacity:.9;font-size:14px}
 .summary-card .value{font-size:28px;font-weight:bold;color:#333}
 .summary-card .label{font-size:11px;color:#999;margin-top:5px}
 #proguardSummary{grid-template-columns:repeat(auto-fit,minmax(220px,1fr));border-bottom:0;padding-bottom:20px}
-.pg-tops{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px;padding:0 30px 30px;background:#f8f9fa;border-bottom:1px solid #e0e0e0}
+.pg-tops{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:20px;padding:0 30px 30px;background:#f8f9fa;border-bottom:1px solid #e0e0e0}
 .pg-top{background:#fff;padding:20px;border-radius:8px;box-shadow:0 1px 3px rgba(0,0,0,.1)}
 .pg-top h3{font-size:14px;color:#666;margin-bottom:6px;text-transform:uppercase;letter-spacing:.5px}
 .pg-top .hint{font-size:11px;color:#999;margin-bottom:6px}
 .pg-top .none{font-size:13px;color:#2e7d32;padding:10px 0}
 .top-row{padding:8px 0;border-top:1px solid #eee;font-size:13px}
-.top-row:first-of-type{border-top:0}
+.pg-top .hint+.top-row{border-top:0}
 .top-line{display:flex;justify-content:space-between;gap:10px;align-items:center}
 .top-name{display:flex;align-items:center;gap:6px;min-width:0}
 .top-name .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;color:#2d3748}
 .top-line>span:last-child{white-space:nowrap;color:#666}
-.top-more{font-size:11px;color:#666;margin-top:6px}
 .summary-card.ok{border-left:4px solid #2e7d32}
 .summary-card.warn{border-left:4px solid #f39c12}
 .summary-card.bad{border-left:4px solid #c62828}
 .summary-card .value.name{font-size:18px;line-height:28px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .summary-card .sub{font-size:12px;color:#666;margin-top:8px;font-weight:600}
-.impact-toggle{background:none;border:0;color:#063773;font-size:12px;font-weight:600;cursor:pointer;padding:6px 0 0}
-.impact-toggle:hover{text-decoration:underline}
+.more-toggle{background:none;border:0;color:#0a5aa8;font:inherit;font-size:12px;font-weight:600;cursor:pointer;padding:6px 0 0}
+.more-toggle:hover{text-decoration:underline}
+.impact-rules .more-toggle{padding:0 4px;font-size:11px}
+.files-table .more-toggle{display:block;width:100%;padding:10px 15px;text-align:left;border-top:1px solid #f0f0f0}
+.pg-top .more-rest .top-row:first-child{border-top:1px solid #eee}
 .pg-sub{margin-top:26px}
 .summary-card .internal-info{font-size:12px;color:#9b59b6;margin-top:8px;font-weight:600}
 .controls{padding:20px 30px;background:#fff;border-bottom:1px solid #e0e0e0;display:flex;gap:15px;flex-wrap:wrap;align-items:center}
@@ -48,7 +50,7 @@ header p{opacity:.9;font-size:14px}
 select{padding:10px 15px;border:1px solid #ddd;border-radius:4px;font-size:14px;background:#fff;cursor:pointer;font-family:inherit;color:inherit;line-height:1.4}
 .controls select{flex-shrink:0}
 .filter-chips{display:flex;gap:10px;flex-wrap:wrap}
-.filter-chip{padding:8px 16px;border:2px solid #e0e0e0;border-radius:20px;font-size:13px;font-weight:600;color:#666;background:#fff;cursor:pointer;transition:all .2s;user-select:none}
+.filter-chip{font-family:inherit;padding:8px 16px;border:2px solid #e0e0e0;border-radius:20px;font-size:13px;font-weight:600;color:#666;background:#fff;cursor:pointer;transition:all .2s;user-select:none}
 .filter-chip:hover{border-color:#063773;color:#063773;background:#f0f6ff}
 .filter-chip.active{background:linear-gradient(135deg,#063773 0%,#0a5aa8 100%);color:#fff;border-color:#063773}
 .filter-chip.active:hover{background:linear-gradient(135deg,#0a5aa8 0%,#063773 100%)}
@@ -63,7 +65,7 @@ select{padding:10px 15px;border:1px solid #ddd;border-radius:4px;font-size:14px;
 .owner-badge.additional{background:linear-gradient(135deg,#0a5aa8 0%,#3498db 100%)}
 .owner-badge.owner-badge-filter{cursor:pointer}
 .internal-badge{display:inline-flex;align-items:center;padding:4px 10px;background:linear-gradient(135deg,#9b59b6 0%,#8e44ad 100%);color:#fff;border-radius:10px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;box-shadow:0 2px 4px rgba(155,89,182,.2);flex-shrink:0}
-.internal-badge.internal-badge-filter{cursor:pointer}
+#breakdown .internal-badge-filter{cursor:pointer}
 .module-stats{display:flex;align-items:center;gap:20px;flex-shrink:0}
 .module-stat{display:flex;flex-direction:column;align-items:flex-end}
 .module-stat-label{font-size:10px;color:#999;text-transform:uppercase;letter-spacing:.5px}
@@ -72,13 +74,14 @@ select{padding:10px 15px;border:1px solid #ddd;border-radius:4px;font-size:14px;
 .expand-icon.open{transform:rotate(180deg)}
 .module-details{padding:20px 24px;display:none;background:#fafafa}
 .module-details.open{display:block}
-.size-bars{margin-bottom:30px}
+.size-bars{margin-bottom:24px}
+.size-bars>.size-bar-label{margin:4px 0 0;padding-top:10px;border-top:1px solid #e8e8e8;font-weight:600}
 .size-bar{margin-bottom:15px}
 .size-bar-label{display:flex;justify-content:space-between;margin-bottom:5px;font-size:14px}
 .size-bar-label .name{color:#333;font-weight:500}
 .size-bar-label .value{color:#666}
 .size-bar-fill{height:8px;background:#e0e0e0;border-radius:4px;overflow:hidden}
-.size-bar-progress{height:100%;background:linear-gradient(90deg,#063773 0%,#0a5aa8 100%);transition:width .3s}
+.size-bar-progress{height:100%;background:linear-gradient(90deg,#063773 0%,#0a5aa8 100%)}
 .resources-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:15px;margin-bottom:30px}
 .resource-card{background:#fff;padding:15px;border-radius:6px;border:1px solid #e0e0e0}
 .resource-type{font-size:12px;color:#666;text-transform:uppercase;letter-spacing:.5px;margin-bottom:5px}
@@ -114,12 +117,14 @@ select{padding:10px 15px;border:1px solid #ddd;border-radius:4px;font-size:14px;
 .chart-grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:30px}
 .chart-grid-3>div{min-width:0;overflow:hidden}
 .chart-grid-3 h3{font-size:16px;color:#666;margin-bottom:15px}
-.hbar-row{margin-bottom:10px;cursor:default}
-.hbar-label{display:flex;justify-content:space-between;font-size:11px;margin-bottom:3px;color:#333}
-.hbar-label span:last-child{color:#666;font-weight:600}
-.hbar-track{height:22px;background:#f0f0f0;border-radius:3px;overflow:hidden}
-.hbar-fill{height:100%;border-radius:3px;transition:width .8s ease}
+.hbar-row{margin-bottom:10px}
+.hbar-label{display:flex;justify-content:space-between;gap:8px;font-size:12px;margin-bottom:3px;color:#333}
+.hbar-label span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hbar-label span:last-child{color:#666;font-weight:600;white-space:nowrap}
+.hbar-track{height:14px;background:#f0f0f0;border-radius:3px;overflow:hidden}
+.hbar-fill{height:100%;border-radius:3px;transition:filter .15s}
 .donut-wrap{display:flex;justify-content:center;padding:10px 0}
+.donut-seg{transition:stroke-width .15s}.donut-seg:hover{stroke-width:40}
 .legend-row{display:flex;flex-wrap:wrap;justify-content:center;gap:20px;margin-top:30px}
 .legend-item{display:flex;align-items:center;gap:8px;padding:8px 12px;background:#f8f9fa;border-radius:6px;font-size:13px}
 .legend-swatch{width:16px;height:16px;border-radius:3px;flex-shrink:0}
@@ -130,14 +135,14 @@ select{padding:10px 15px;border:1px solid #ddd;border-radius:4px;font-size:14px;
 .owner-bar-pair{display:flex;gap:4px;align-items:stretch;height:120px}
 .owner-bar-col{width:28px;display:flex;flex-direction:column;align-items:center;height:100%;gap:4px;flex-shrink:0}
 .owner-bar-track{flex:1;width:100%;display:flex;align-items:flex-end;justify-content:center;min-height:0}
-.owner-bar{width:100%;min-height:1px;border-radius:3px 3px 0 0;transition:height .8s ease}
+.owner-bar{width:100%;min-height:1px;border-radius:3px 3px 0 0}
 .owner-bar.download{background:#063773}
 .owner-bar.install{background:#2ecc71}
 .owner-bar-caption{font-size:10px;color:#666;text-align:center}
 .owner-legend{display:flex;justify-content:center;gap:30px;margin-top:16px;font-size:12px}
 .owner-legend span{display:flex;align-items:center;gap:6px}
 .owner-legend i{display:inline-block;width:20px;height:12px;border-radius:2px}
-.ruler-tip{position:fixed;z-index:10000;pointer-events:none;padding:6px 10px;background:#1a1a1a;color:#fff;border-radius:4px;font-size:12px;line-height:1.3;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.25);opacity:0;transform:translateY(4px);transition:opacity .08s ease,transform .08s ease}
+.ruler-tip{position:fixed;z-index:10000;pointer-events:none;padding:7px 10px;max-width:min(360px,calc(100vw - 16px));background:#1f2937;color:#fff;border-radius:6px;font-size:12px;line-height:1.45;white-space:pre-line;overflow-wrap:anywhere;box-shadow:0 4px 14px rgba(0,0,0,.22);opacity:0;transform:translateY(4px);transition:opacity .12s ease,transform .12s ease}
 .ruler-tip.show{opacity:1;transform:translateY(0)}
 .owner-select{width:100%;max-width:480px;display:block;margin-top:4px}
 .owner-detail-summary{padding:30px;background:#fff;border-top:1px solid #e0e0e0;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:30px}
@@ -146,7 +151,7 @@ select{padding:10px 15px;border:1px solid #ddd;border-radius:4px;font-size:14px;
 .owner-stat .num.blue{color:#063773}
 .owner-stat .num.green{color:#2ecc71}
 .owner-stat .lbl{font-size:14px;color:#666;margin-top:5px}
-.impact-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px;margin-bottom:30px}
+.impact-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:20px;margin-bottom:30px}
 .impact-card{background:#fff;padding:20px;border-radius:8px;border-left:4px solid #063773}
 .impact-card .time{font-size:32px;font-weight:bold;margin-bottom:5px}
 .impact-card .lbl{font-size:12px;color:#999}
@@ -155,13 +160,12 @@ select{padding:10px 15px;border:1px solid #ddd;border-radius:4px;font-size:14px;
 .storage-row:last-child{margin-bottom:0}
 .storage-header{display:flex;justify-content:space-between;margin-bottom:8px;font-size:14px}
 .storage-track{background:#e0e0e0;height:20px;border-radius:10px;overflow:hidden}
-.storage-fill{background:linear-gradient(90deg,#063773 0%,#0a5aa8 100%);height:100%;transition:width .8s ease}
+.storage-fill{background:linear-gradient(90deg,#063773 0%,#0a5aa8 100%);height:100%;min-width:4px;border-radius:10px}
 .storage-sub{font-size:11px;color:#999;margin-top:5px}
 .treemap-box{background:#fff;border-radius:8px;overflow:hidden;min-height:600px}
 .dynamic-list{padding:30px}
-.dynamic-item{background:#fff;border:1px solid #e0e0e0;border-radius:8px;margin-bottom:16px;padding:18px 24px}
 /* ProGuard rules: a collapsible section on each Breakdown card, and the ProGuard tab. */
-.pg-section{margin-top:30px;background:#fff;border:1px solid #e0e0e0;border-radius:6px;overflow:hidden}
+.pg-section{margin-top:24px;background:#fff;border:1px solid #e0e0e0;border-radius:6px;overflow:hidden}
 .pg-header{padding:12px 15px;background:#f8f9fa;cursor:pointer;display:flex;align-items:center;gap:10px;user-select:none}
 .pg-header:hover{background:#f5f6fa}
 .pg-header h4{font-size:15px;color:#333;display:flex;align-items:center;gap:10px;margin:0}
@@ -209,7 +213,6 @@ select{padding:10px 15px;border:1px solid #ddd;border-radius:4px;font-size:14px;
 .impact-only{height:100%;background:#d35400}
 .impact-fill{height:100%;background:#f5b041}
 .impact-note{font-size:11px;color:#666;margin:3px 0 5px}
-.impact-more{font-size:11px;color:#666;cursor:help}
 .impact-rules code b{font-weight:600;color:#555}
 .impact-rules code{display:inline-block;background:#f0f0f0;padding:1px 6px;border-radius:3px;font-size:11px;margin:2px 4px 2px 0;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}
 .rule-card{background:#fff;border:1px solid #e0e0e0;border-radius:8px;margin-bottom:16px;overflow:hidden}
@@ -219,10 +222,15 @@ select{padding:10px 15px;border:1px solid #ddd;border-radius:4px;font-size:14px;
 .flag-chip.info{background:#fff8e1;color:#f57f17}
 .flag-chip.dead{background:#f3e5f5;color:#7b1fa2}
 .flag-chip.redundant{background:#e3f2fd;color:#1565c0}
-.flag-chip[data-tip]{cursor:default}
 [data-goto]{cursor:pointer}
 .flag-chip[data-goto]:hover,.pg-scope[data-goto]:hover{filter:brightness(.93);box-shadow:0 0 0 1px currentColor inset}
-.summary-card[data-goto]:hover{box-shadow:0 4px 12px rgba(0,0,0,.1)}
+.summary-card{transition:box-shadow .2s,transform .2s}
+.summary-card[data-goto]:hover{box-shadow:0 6px 16px rgba(0,0,0,.1);transform:translateY(-2px)}
+.module-header[data-goto]:hover .module-name-row,.hbar-row[data-goto]:hover .hbar-label span:first-child{color:#0a5aa8;text-decoration:underline}
+.hbar-row[data-goto]:hover .hbar-fill{filter:brightness(1.12)}
+.go-arrow{color:#0a5aa8;font-size:14px;transition:transform .2s}.module-header[data-goto]:hover .go-arrow{transform:translateX(3px)}
+#treemapChart rect{transition:fill-opacity .15s}#treemapChart rect:hover{fill-opacity:1}
+.owner-bar-group{cursor:pointer;padding:6px;border-radius:6px;transition:background .15s}.owner-bar-group:hover{background:#f0f6ff}.owner-bar-group.selected .owner-bar-label{color:#0a5aa8}
 .top-name .nm[data-goto]:hover,.impact-head [data-goto]:hover{text-decoration:underline}
 .pg-title-toggle{display:flex;align-items:center;cursor:pointer;user-select:none}
 @keyframes pg-flash{from{outline:3px solid #ffb300;outline-offset:2px}to{outline:3px solid transparent;outline-offset:2px}}
@@ -238,7 +246,6 @@ select{padding:10px 15px;border:1px solid #ddd;border-radius:4px;font-size:14px;
 .pg-scope.generated{background:#eceff1;color:#455a64}
 .pg-covers{color:#90caf9;font-size:11px}
 .pg-covers code{background:rgba(66,165,245,.18);color:#bbdefb;font-size:11px}
-.pg-explainer h4 .pg-glyph{margin-right:6px}
 .gl-group{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:#78909c;margin:18px 0 8px}
 .gl-item{display:grid;grid-template-columns:190px 1fr;gap:6px 16px;align-items:start;padding:10px 12px;margin-bottom:6px;border-radius:8px;background:#fafafa;border-left:3px solid #cfd8dc}
 .gl-item.warn{border-left-color:#ef5350;background:#fff8f8}
@@ -249,7 +256,7 @@ select{padding:10px 15px;border:1px solid #ddd;border-radius:4px;font-size:14px;
 .gl-item .gl-badge .pg-scope,.gl-item .gl-badge .flag-chip{font-size:11px;padding:3px 10px;margin:0}
 .gl-item .gl-badge .flag-chip+.flag-chip{margin-top:4px}
 .gl-badge{display:flex;flex-direction:column;align-items:flex-start;gap:4px}
-.gl-item.flash-target,.gl-item.pg-flash{box-shadow:0 0 0 2px #ffb300}
+.gl-item.pg-flash{box-shadow:0 0 0 2px #ffb300}
 .gl-body{font-size:13px;color:#555}
 @media(max-width:700px){.gl-item{grid-template-columns:1fr}}
 .flag-list{display:flex;flex-wrap:wrap;gap:4px}
@@ -266,37 +273,62 @@ select{padding:10px 15px;border:1px solid #ddd;border-radius:4px;font-size:14px;
 .coffee{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;border:1px solid #f0d78c;background:#fff8e1;color:#7a5b00!important;font-weight:600;transition:transform .15s,box-shadow .15s}
 .coffee:hover{text-decoration:none!important;transform:translateY(-1px);box-shadow:0 2px 6px rgba(122,91,0,.2)}
 @media(max-width:900px){.chart-grid-3{grid-template-columns:1fr}}
+@media(max-width:700px){
+body{padding:0}.container{border-radius:0}header{padding:20px 16px}header h1{font-size:24px}
+.tab{padding:12px 16px}.summary,.section-block,.modules-grid,.dynamic-list{padding:16px}.controls{padding:12px 16px}.pg-tops{padding:0 16px 16px}.pg-intro{margin:16px 16px 0}
+.module-header{flex-wrap:wrap;padding:14px 16px}.module-stats{width:100%;justify-content:flex-end;flex-wrap:wrap}.module-details{padding:16px}
+.ruler-footer{padding:14px 16px}
+}
+/* Grid and flex children shrink below their content, so a long unbroken name ellipsizes instead of widening the page. */
+.summary>*,.pg-tops>*,.chart-grid-3>*,.impact-grid>*,.resources-grid>*,.module-info,.impact-head>span:first-child{min-width:0}
+.impact-head>span:first-child{overflow-wrap:anywhere}
+[hidden]{display:none!important}
+:focus-visible{outline:2px solid #0a5aa8;outline-offset:2px}
+/* Motion: short, eased and only where something appears. Bars wipe in from their start, opened
+   content fades down a few pixels. All of it is off for people who ask for reduced motion. */
+@keyframes reveal{from{opacity:0;transform:translateY(-4px)}}
+@keyframes fade{from{opacity:0}}
+@keyframes wipe{from{clip-path:inset(0 100% 0 0)}}
+@keyframes rise{from{clip-path:inset(100% 0 0 0)}}
+@keyframes pop{from{opacity:0;transform:scale(.96)}}
+.tab-content.active{animation:fade .2s ease-out}
+.module-details.open,.pg-body,.files-table,.resources-grid,.pg-explainer,.more-rest{animation:reveal .2s ease-out}
+.hbar-track,.reach-bar,.impact-track,.size-bar-fill,.storage-track{animation:wipe .7s cubic-bezier(.2,.8,.2,1) both}
+.owner-bar{animation:rise .7s cubic-bezier(.2,.8,.2,1) both}
+.donut-wrap svg{animation:pop .4s ease-out both}
+@media print{*,*::before,*::after{animation:none!important;transition:none!important}.tabs,.controls,.more-toggle,.ruler-footer .coffee{display:none!important}body{background:#fff;padding:0}.container{box-shadow:none}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
 <body>
 <div class="container">
   <header>
     <h1 id="headerTitle">📱 App Size Report</h1>
-    <p id="headerSubtitle">Detailed analysis of app module sizes and resources</p>
+    <p id="headerSubtitle"></p>
   </header>
 
-  <div class="tabs">
-    <div class="tab active" data-tab="breakdown">Breakdown</div>
-    <div class="tab" data-tab="insights">Insights</div>
-    <div class="tab" data-tab="ownership">Ownership</div>
-    <div class="tab" data-tab="proguard" id="tabProguard" style="display:none">ProGuard</div>
-    <div class="tab" data-tab="dynamic" id="tabDynamic" style="display:none">Dynamic Features</div>
+  <div class="tabs" role="tablist">
+    <button type="button" role="tab" class="tab active" data-tab="breakdown" aria-selected="true">Breakdown</button>
+    <button type="button" role="tab" class="tab" data-tab="insights">Insights</button>
+    <button type="button" role="tab" class="tab" data-tab="ownership">Ownership</button>
+    <button type="button" role="tab" class="tab" data-tab="proguard" id="tabProguard" style="display:none">ProGuard</button>
+    <button type="button" role="tab" class="tab" data-tab="dynamic" id="tabDynamic" style="display:none">Dynamic Features</button>
   </div>
 
   <div id="breakdown" class="tab-content active">
     <div class="summary" id="summary"></div>
     <div class="controls">
-      <input type="text" id="searchInput" placeholder="Search modules...">
-      <select id="teamFilterSelect">
+      <input type="text" id="searchInput" placeholder="Search components or owners…" aria-label="Search components or owners">
+      <select id="teamFilterSelect" aria-label="Filter by team">
         <option value="">All teams</option>
       </select>
       <div class="filter-chips" id="breakdownFilters">
-        <div class="filter-chip active" data-filter="internal">Internal</div>
-        <div class="filter-chip active" data-filter="external">External</div>
-        <div class="filter-chip active" data-filter="owned">Owned</div>
-        <div class="filter-chip active" data-filter="unowned">Unowned</div>
+        <button type="button" class="filter-chip active" data-filter="internal" aria-pressed="true">Internal</button>
+        <button type="button" class="filter-chip active" data-filter="external" aria-pressed="true">External</button>
+        <button type="button" class="filter-chip active" data-filter="owned" aria-pressed="true">Owned</button>
+        <button type="button" class="filter-chip active" data-filter="unowned" aria-pressed="true">Unowned</button>
       </div>
-      <select id="sortSelect">
+      <select id="sortSelect" aria-label="Sort components">
         <option value="downloadSize">Sort by: Download Size</option>
         <option value="installSize">Sort by: Install Size</option>
         <option value="name">Sort by: Name</option>
@@ -308,12 +340,13 @@ select{padding:10px 15px;border:1px solid #ddd;border-radius:4px;font-size:14px;
   <div id="insights" class="tab-content">
     <div class="controls">
       <div class="filter-chips" id="insightsFilters">
-        <div class="filter-chip active" data-filter="internal">Internal</div>
-        <div class="filter-chip active" data-filter="external">External</div>
+        <button type="button" class="filter-chip active" data-filter="internal" aria-pressed="true">Internal</button>
+        <button type="button" class="filter-chip active" data-filter="external" aria-pressed="true">External</button>
       </div>
     </div>
     <div class="section-block">
       <h2 class="section-title">🔥 Top Offenders</h2>
+      <p class="section-subtitle">The biggest components and files by install size. Click a bar to open its component.</p>
       <div class="chart-grid-3">
         <div><h3>Largest Modules</h3><div id="topModulesChart"></div></div>
         <div><h3>Largest Source Files</h3><div id="topFilesChart"></div></div>
@@ -322,7 +355,7 @@ select{padding:10px 15px;border:1px solid #ddd;border-radius:4px;font-size:14px;
     </div>
     <div class="section-block alt">
       <h2 class="section-title">🗺️ App Size Treemap</h2>
-      <p class="section-subtitle">Modules sized proportionally by install size, largest first, coloured by owner. Hover a cell for its share of the app.</p>
+      <p class="section-subtitle">Every component, sized by install size and coloured by owner. Hover a cell for its share, click it to open the component.</p>
       <div class="treemap-box" id="treemapChart"></div>
       <div class="legend-row" id="treemapLegend"></div>
     </div>
@@ -330,7 +363,7 @@ select{padding:10px 15px;border:1px solid #ddd;border-radius:4px;font-size:14px;
       <h2 class="section-title">📦 Resource Type Breakdown</h2>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(350px,1fr));gap:30px;justify-items:center">
         <div style="width:100%;max-width:400px"><h3 style="font-size:16px;color:#666;margin-bottom:15px;text-align:center">By Count</h3><div id="resourceCountChart"></div></div>
-        <div style="width:100%;max-width:400px"><h3 style="font-size:16px;color:#666;margin-bottom:15px;text-align:center">By Size (Install Size)</h3><div id="resourceSizeChart"></div></div>
+        <div style="width:100%;max-width:400px"><h3 style="font-size:16px;color:#666;margin-bottom:15px;text-align:center">By Install Size</h3><div id="resourceSizeChart"></div></div>
       </div>
       <div class="legend-row" id="resourceLegend"></div>
     </div>
@@ -343,22 +376,22 @@ select{padding:10px 15px;border:1px solid #ddd;border-radius:4px;font-size:14px;
   <div id="ownership" class="tab-content">
     <div class="controls">
       <div class="filter-chips" id="ownershipFilters">
-        <div class="filter-chip active" data-filter="internal">Internal</div>
-        <div class="filter-chip active" data-filter="external">External</div>
+        <button type="button" class="filter-chip active" data-filter="internal" aria-pressed="true">Internal</button>
+        <button type="button" class="filter-chip active" data-filter="external" aria-pressed="true">External</button>
       </div>
-      <select id="ownershipSortSelect">
+      <select id="ownershipSortSelect" aria-label="Sort owners">
         <option value="downloadSize">Sort by: Download Size</option>
         <option value="installSize">Sort by: Install Size</option>
       </select>
     </div>
     <div class="section-block">
       <h2 class="section-title">Ownership overview</h2>
-      <p class="section-subtitle">Shows how much of the overall app size is owned by each owner.</p>
+      <p class="section-subtitle">How much of the app each owner is responsible for. A co-owned component counts for every owner. Click a bar for the details.</p>
       <div class="ownership-chart" id="ownershipChart"></div>
     </div>
     <div class="section-block alt">
-      <h2 class="section-title">Components and files grouped by owner</h2>
-      <select class="owner-select" id="ownerSelect"><option value="">Select an owner...</option></select>
+      <h2 class="section-title">Components by owner</h2>
+      <select class="owner-select" id="ownerSelect" aria-label="Owner"></select>
     </div>
     <div id="ownerDetailSection" style="display:none">
       <div class="owner-detail-summary" id="ownerDetailSummary"></div>
@@ -375,13 +408,13 @@ select{padding:10px 15px;border:1px solid #ddd;border-radius:4px;font-size:14px;
     <div class="pg-tops" id="proguardTops"></div>
     <div class="controls">
       <div class="filter-chips" id="proguardFilters">
-        <div class="filter-chip active" data-filter="internal">Internal</div>
-        <div class="filter-chip active" data-filter="external">External</div>
+        <button type="button" class="filter-chip active" data-filter="internal" aria-pressed="true">Internal</button>
+        <button type="button" class="filter-chip active" data-filter="external" aria-pressed="true">External</button>
       </div>
     </div>
     <div class="section-block alt">
       <h2 class="section-title">🔗 Who pins your code</h2>
-      <p class="section-subtitle">Rules keep code from R8, and that code counts towards the component that owns it, not the one that asked. Ranked by what a component's rules alone keep, so it is also the most dropping them could save.</p>
+      <p class="section-subtitle">Kept code counts towards the component that owns it, not the one whose rules keep it. Ranked by what only a component’s rules keep: the most that dropping them can save.</p>
       <div id="proguardAnatomy"></div>
       <div class="reach-title pg-sub">Components whose rules keep other components’ code</div>
       <div id="proguardCross"></div>
@@ -389,16 +422,16 @@ select{padding:10px 15px;border:1px solid #ddd;border-radius:4px;font-size:14px;
     </div>
     <div class="section-block">
       <h2 class="section-title">📦 Rules by component</h2>
-      <p class="section-subtitle">Components that bundle ProGuard/R8 rules, or that other libraries’ rules reach. The libraries whose rules reach into other components come first. Click a card to open it.</p>
+      <p class="section-subtitle">Components that ship ProGuard/R8 rules, or that other components’ rules reach. Those reaching into others come first. Click a card to open it.</p>
       <div id="proguardComponents"></div>
     </div>
     <div class="section-block alt">
       <h2 class="section-title">🚩 Global options, broad keeps and dead rules</h2>
-      <p class="section-subtitle">Switches that turn shrinking, obfuscation or optimization off for the whole app come first. Library authors are asked not to ship these. Dead rules match no class in this build, so they are cleanup, not risk. <a href="#" data-goto="gloss" data-key="badges">What do the badges mean?</a></p>
+      <p class="section-subtitle">App-wide switches first: library authors are asked not to ship them. Dead rules match nothing in this build, so they are cleanup, not risk. Click a card to open its rules, a badge to jump to the line. <a href="#" data-goto="gloss" data-key="badges">What do the badges mean?</a></p>
       <div id="proguardFlags"></div>
     </div>
     <div class="section-block">
-      <h2 class="section-title pg-title-toggle collapsible" data-collapse="#proguardExplainer" title="Show or hide the glossary">📚 Glossary: badges, rules and where they come from <span class="expand-icon toggle-icon">&#9660;</span></h2>
+      <h2 class="section-title pg-title-toggle collapsible" data-collapse="#proguardExplainer" data-tip="Show or hide the glossary">📚 Glossary: badges, rules and where they come from <span class="expand-icon toggle-icon">&#9660;</span></h2>
       <div class="pg-explainer collapsed" id="proguardExplainer"></div>
     </div>
   </div>
@@ -409,7 +442,7 @@ select{padding:10px 15px;border:1px solid #ddd;border-radius:4px;font-size:14px;
 
   <footer class="ruler-footer">
     <span>Measured with <a href="https://github.com/kibotu/ruler" target="_blank" rel="noopener">Ruler</a><span id="rulerVersion"></span><span class="sep">&middot;</span><a href="https://github.com/kibotu/ruler" target="_blank" rel="noopener">GitHub</a></span>
-    <a class="coffee" href="https://buymeacoffee.com/kibotu" target="_blank" rel="noopener" title="Ruler is free and stays that way. A coffee keeps the commits coming.">&#9749; Buy me a coffee</a>
+    <a class="coffee" href="https://buymeacoffee.com/kibotu" target="_blank" rel="noopener" data-tip="Ruler is free and stays that way. A coffee keeps the commits coming.">&#9749; Buy me a coffee</a>
   </footer>
 </div>
 
@@ -426,61 +459,112 @@ var breakdownTeamFilter = '';
 var insightsFilters = {internal:true,external:true};
 var ownershipFilters = {internal:true,external:true};
 var ownerGroupData = [];
-var insightsRendered = false;
 var proguardFilters = {internal:true,external:true};
-var proguardRendered = false;
 
 var COLORS = ['#063773','#0a5aa8','#9b59b6','#2ecc71','#e74c3c','#f39c12','#3498db','#1abc9c','#e67e22','#95a5a6','#34495e','#8e44ad'];
 
+// Handles 0, fractions, negatives (a difference of rounded sums) and missing values alike.
 function formatBytes(bytes){
-  if(bytes===0)return '0 B';
-  var k=1024,sizes=['B','KB','MB','GB'];
-  var i=Math.floor(Math.log(bytes)/Math.log(k));
-  return parseFloat((bytes/Math.pow(k,i)).toFixed(2))+' '+sizes[i];
+  bytes=+bytes||0;
+  if(!bytes)return '0 B';
+  var k=1024,sizes=['B','KB','MB','GB','TB'],abs=Math.abs(bytes);
+  var i=Math.max(0,Math.min(sizes.length-1,Math.floor(Math.log(abs)/Math.log(k))));
+  return (bytes<0?'-':'')+parseFloat((abs/Math.pow(k,i)).toFixed(2))+' '+sizes[i];
 }
-function esc(s){var d=document.createElement('div');d.textContent=s;return d.innerHTML;}
+function fmtInt(n){return (+n||0).toLocaleString('en-US');}
+// Safe in text and in attribute values alike. String-based: the page escapes thousands of names.
+var ESC={'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'};
+function esc(s){return s==null?'':String(s).replace(/[&<>"']/g,function(c){return ESC[c];});}
+var attrOf=esc;
 function fileSize(file,key){return file[key]||0;}
-function attrOf(text){return esc(text).replace(/"/g,'&quot;');}
-function tipAttr(text){return 'data-tip="'+esc(text).replace(/"/g,'&quot;')+'"';}
+function tipAttr(text){return 'data-tip="'+esc(text)+'"';}
+// "DRAWABLE" reads as "Drawable", names that are already mixed case stay as they are.
+function pretty(s){return /^[A-Z_]+$/.test(s)?s.charAt(0)+s.slice(1).toLowerCase().replace(/_/g,' '):s;}
 
+// One tooltip for the whole page, shown at once rather than after the browser's title delay.
+// It follows the pointer, or sits below an element that has keyboard focus.
 (function setupFastTip(){
   var tip=document.createElement('div');
   tip.className='ruler-tip';
   tip.setAttribute('role','tooltip');
   document.body.appendChild(tip);
   var active=null;
-  function place(e){
-    var pad=12,x=e.clientX+pad,y=e.clientY+pad;
-    var w=tip.offsetWidth||0,h=tip.offsetHeight||0;
-    if(x+w>window.innerWidth-8)x=e.clientX-w-pad;
-    if(y+h>window.innerHeight-8)y=e.clientY-h-pad;
+  function at(x,y,below){
+    var pad=12,w=tip.offsetWidth||0,h=tip.offsetHeight||0;
+    x+=pad;y+=below?4:pad;
+    if(x+w>window.innerWidth-8)x=Math.max(8,window.innerWidth-8-w);
+    if(y+h>window.innerHeight-8)y=y-h-2*pad;
     tip.style.left=Math.max(8,x)+'px';
     tip.style.top=Math.max(8,y)+'px';
   }
-  function hide(){
-    active=null;
-    tip.classList.remove('show');
-  }
-  function show(el,e){
+  function hide(){active=null;tip.classList.remove('show');}
+  function show(el){
+    var text=el.getAttribute('data-tip');
+    if(!text){hide();return;}
     active=el;
-    tip.textContent=el.getAttribute('data-tip')||'';
+    tip.textContent=text;
     tip.classList.add('show');
-    place(e);
   }
+  function tipOf(e){return e.target&&e.target.closest?e.target.closest('[data-tip]'):null;}
   document.addEventListener('pointerover',function(e){
-    var el=e.target&&e.target.closest?e.target.closest('[data-tip]'):null;
+    var el=tipOf(e);
     if(!el){if(active)hide();return;}
-    if(active===el){place(e);return;}
-    show(el,e);
+    if(el!==active)show(el);
+    at(e.clientX,e.clientY);
   });
   document.addEventListener('pointermove',function(e){
     if(!active)return;
-    var el=e.target&&e.target.closest?e.target.closest('[data-tip]'):null;
+    var el=tipOf(e);
     if(!el){hide();return;}
-    if(el!==active)show(el,e);
-    else place(e);
+    if(el!==active)show(el);
+    at(e.clientX,e.clientY);
   });
+  document.addEventListener('focusin',function(e){
+    var el=tipOf(e);
+    if(!el){hide();return;}
+    show(el);
+    var r=el.getBoundingClientRect();
+    at(r.left,r.bottom,true);
+  });
+  document.addEventListener('focusout',hide);
+  document.addEventListener('pointerdown',hide);
+  window.addEventListener('scroll',hide,true);
 })();
+
+// Everything clickable that is not a native control can be reached and used by keyboard too.
+var INTERACTIVE='[data-goto]:not(a),[data-collapse],.module-header,.owner-badge-filter,#breakdown .internal-badge-filter,.owner-bar-group';
+new MutationObserver(function(){
+  document.querySelectorAll('.container :is('+INTERACTIVE+'):not([tabindex])').forEach(function(el){
+    el.setAttribute('tabindex','0');
+    el.setAttribute('role','button');
+  });
+}).observe(document.querySelector('.container'),{childList:true,subtree:true});
+document.addEventListener('keydown',function(e){
+  if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches(INTERACTIVE)){
+    e.preventDefault();
+    e.target.click();
+  }
+});
+
+// A list that shows its first `n` items and keeps the rest one click away, in place.
+function moreList(items,n,unit){
+  if(items.length<=n)return items.join('');
+  var rest=items.length-n;
+  return items.slice(0,n).join('')+'<div class="more-rest" hidden>'+items.slice(n).join('')+'</div>'+
+    '<button type="button" class="more-toggle" data-more="Show '+rest+' more'+(unit?' '+unit:'')+'">Show '+rest+' more'+(unit?' '+unit:'')+'</button>';
+}
+// The same for inline chips, which must not break onto a block of their own.
+function moreInline(items,n){
+  if(items.length<=n)return items.join('');
+  var rest=items.length-n;
+  return items.slice(0,n).join('')+'<span class="more-rest" hidden>'+items.slice(n).join('')+'</span>'+
+    '<button type="button" class="more-toggle" data-more="+'+rest+' more">+'+rest+' more</button>';
+}
+function toggleMore(btn){
+  var rest=btn.previousElementSibling,open=rest.hidden;
+  rest.hidden=!open;
+  btn.textContent=open?'Show fewer':btn.dataset.more;
+}
 
 function isInternal(c){
   if(c.internal===true)return true;
@@ -509,7 +593,7 @@ function renderOwnerBadges(c){
   if(!owners.length)return '';
   return owners.map(function(o,i){
     return '<span class="owner-badge owner-badge-filter'+(i>0?' additional':'')+
-      '" data-owner="'+esc(o)+'">'+esc(o)+'</span>';
+      '" data-owner="'+esc(o)+'" '+tipAttr((i>0?'Co-owner. ':'')+'Click to show only '+o+'\u2019s components in Breakdown.')+'>'+esc(o)+'</span>';
   }).join('');
 }
 
@@ -534,15 +618,34 @@ function populateTeamFilterSelect(){
   sel.value=current;
 }
 
-function selectTeamFilter(team){
-  breakdownTeamFilter=breakdownTeamFilter===team?'':(team||'');
+// Inside Breakdown a second click on the same team clears the filter. From another tab it always
+// applies, and takes you there, since that is where the filter shows.
+function selectTeamFilter(team,fromElsewhere){
+  breakdownTeamFilter=!fromElsewhere&&breakdownTeamFilter===team?'':(team||'');
   document.getElementById('teamFilterSelect').value=breakdownTeamFilter;
+  if(fromElsewhere){
+    activateTab('breakdown');
+    document.querySelector('#breakdown .controls').scrollIntoView({behavior:'smooth',block:'start'});
+  }
   renderBreakdown();
 }
 
-function syncBreakdownFilterChips(){
-  document.querySelectorAll('#breakdownFilters .filter-chip').forEach(function(chip){
-    chip.classList.toggle('active',breakdownFilters[chip.dataset.filter]);
+function syncChips(id,state){
+  document.querySelectorAll('#'+id+' .filter-chip').forEach(function(chip){
+    var on=!!state[chip.dataset.filter];
+    chip.classList.toggle('active',on);
+    chip.setAttribute('aria-pressed',on);
+  });
+}
+function syncBreakdownFilterChips(){syncChips('breakdownFilters',breakdownFilters);}
+// Each tab's Internal/External chips flip one key of that tab's state, then re-render it.
+function bindChips(id,state,render){
+  document.querySelectorAll('#'+id+' .filter-chip').forEach(function(chip){
+    chip.addEventListener('click',function(){
+      state[chip.dataset.filter]=!state[chip.dataset.filter];
+      syncChips(id,state);
+      render();
+    });
   });
 }
 
@@ -636,16 +739,17 @@ function computeComponentBreakdown(component,sizeKey){
   return {binarySize:binarySize,imageSize:imageSize,totalSize:component.installSize||0,resources:resources};
 }
 
+// Code and images as shares of the component's install size, the two parts people act on.
 function renderSizeBars(breakdown,maxSize){
-  var bp=maxSize>0?(breakdown.binarySize/maxSize*100):0;
-  var ip=maxSize>0?(breakdown.imageSize/maxSize*100):0;
+  var bar=function(name,tip,size){
+    var pct=maxSize>0?Math.min(100,size/maxSize*100):0;
+    return '<div class="size-bar" '+tipAttr(tip)+'><div class="size-bar-label"><span class="name">'+name+'</span><span class="value">'+formatBytes(size)+
+      ' \u00b7 '+shareText(size,maxSize)+'</span></div><div class="size-bar-fill"><div class="size-bar-progress" style="width:'+pct+'%"></div></div></div>';
+  };
   return '<div class="size-bars">'+
-    '<div class="size-bar"><div class="size-bar-label"><span class="name">Binary Size</span><span class="value">'+formatBytes(breakdown.binarySize)+'</span></div>'+
-    '<div class="size-bar-fill"><div class="size-bar-progress" style="width:'+bp+'%"></div></div></div>'+
-    '<div class="size-bar"><div class="size-bar-label"><span class="name">Image Assets</span><span class="value">'+formatBytes(breakdown.imageSize)+'</span></div>'+
-    '<div class="size-bar-fill"><div class="size-bar-progress" style="width:'+ip+'%"></div></div></div>'+
-    '<div class="size-bar"><div class="size-bar-label"><span class="name">Total (Install Size)</span><span class="value">'+formatBytes(breakdown.totalSize)+'</span></div>'+
-    '<div class="size-bar-fill"><div class="size-bar-progress" style="width:100%"></div></div></div></div>';
+    bar('Code and native libraries','Dex classes and .so files, at install size.',breakdown.binarySize)+
+    bar('Images','Drawables and image assets, at install size.',breakdown.imageSize)+
+    '<div class="size-bar-label"><span class="name">Install size</span><span class="value">'+formatBytes(breakdown.totalSize)+'</span></div></div>';
 }
 
 function renderResourcesGrid(resources){
@@ -654,9 +758,9 @@ function renderResourcesGrid(resources){
   keys.sort(function(a,b){return resources[b].size-resources[a].size;});
   return '<div class="files-section"><h4 class="collapsible" data-collapse=".resources-grid">Resources'+
     '<span class="expand-icon toggle-icon open">&#9660;</span></h4><div class="resources-grid">'+
-    keys.map(function(k){return '<div class="resource-card"><div class="resource-type">'+esc(k)+'</div>'+
+    keys.map(function(k){return '<div class="resource-card"><div class="resource-type">'+esc(pretty(k))+'</div>'+
       '<div class="resource-size">'+formatBytes(resources[k].size)+'</div>'+
-      '<div class="resource-count">'+resources[k].count+' files</div></div>';}).join('')+'</div></div>';
+      '<div class="resource-count">'+fmtInt(resources[k].count)+' '+plural(resources[k].count,'file')+'</div></div>';}).join('')+'</div></div>';
 }
 
 // A component's files partition into these four buckets, so a file is listed under one heading
@@ -678,15 +782,17 @@ var FILE_PARTS=[
 
 // Largest first within a section, as Caliper orders its resource list. filter() hands back a
 // fresh array, so sorting it in place cannot disturb the order of the component's own files.
+// A component can hold thousands of files. The largest ones answer the question; the rest wait.
+var MAX_FILES=50;
 function renderFilePart(part,files,sizeKey){
   var partFiles=files.filter(part.accept).sort(function(a,b){return fileSize(b,sizeKey)-fileSize(a,sizeKey);});
   if(!partFiles.length)return '';
   return '<div class="files-section"><h4 class="collapsible" data-collapse=".files-table">'+part.title+
     ' <span class="count-badge">'+partFiles.length+'</span><span class="expand-icon toggle-icon open">&#9660;</span></h4>'+
     '<div class="files-table"><div class="files-table-header"><div>File Name</div><div>Size</div></div>'+
-    partFiles.map(function(f){var info=getFileTypeInfo(f);return '<div class="file-row"><div class="file-name" title="'+esc(f.name)+'">'+
-      '<span class="'+info.className+'"><span class="file-type-badge">'+info.label+'</span></span> '+
-      esc(f.name)+'</div><div class="file-size">'+formatBytes(fileSize(f,sizeKey))+'</div></div>';}).join('')+
+    moreList(partFiles.map(function(f){var info=getFileTypeInfo(f);return '<div class="file-row"><div class="file-name"'+(f.name.length>60?' '+tipAttr(f.name):'')+'>'+
+      '<span class="'+info.className+'"><span class="file-type-badge">'+esc(info.label)+'</span></span> '+
+      esc(f.name)+'</div><div class="file-size">'+formatBytes(fileSize(f,sizeKey))+'</div></div>';}),MAX_FILES,plural(partFiles.length-MAX_FILES,'file'))+
     '</div></div>';
 }
 
@@ -700,15 +806,15 @@ function renderModuleDetails(component,listSizeKey){
 
 // The rules a component bundles, as a section right below its size bars. It starts collapsed and
 // its files start expanded, so one click reads the rules. It comes before the file lists because
-// rules reach beyond the component. Like the file lists, the
-// section only appears when there is something to show.
+// rules reach beyond the component. Like the file lists, the section only appears when there is
+// something to show.
 function renderProguardSection(rules){
   if(!rules||!rules.length)return '';
   var directives=rules.reduce(function(s,f){return s+f.ruleCount;},0);
   var flagged=rules.reduce(function(s,f){return s+scopeFlags(f).length;},0);
-  return '<div class="pg-section" style="margin-top:30px"><div class="pg-header collapsible" data-collapse=".pg-body"><h4>ProGuard Rules <span class="count-badge">'+
-    rules.length+'</span></h4><span class="pg-meta">'+directives+' directives</span>'+
-    (flagged?'<span class="pg-scope">&#9888;&#xFE0E; '+flagged+' beyond its namespace</span>':'')+
+  return '<div class="pg-section"><div class="pg-header collapsible" data-collapse=".pg-body"><h4>ProGuard Rules <span class="count-badge">'+
+    rules.length+'</span></h4><span class="pg-meta">'+fmtInt(directives)+' '+plural(directives,'directive')+'</span>'+
+    (flagged?'<span class="pg-scope" '+tipAttr('Rules that reach past this library\u2019s own package. Open to see which lines.')+'>&#9888;&#xFE0E; '+flagged+' beyond its namespace</span>':'')+
     '<span class="expand-icon toggle-icon">&#9660;</span></div>'+
     '<div class="pg-body collapsed">'+rules.map(renderRuleFile).join('')+'</div></div>';
 }
@@ -775,21 +881,21 @@ function renderRuleFile(file){
     var flag=byLine[i+1];
     if(!flag)return esc(text);
     var info=SCOPE_INFO[flag.scope];
-    return '<span class="pg-line '+info.level+'" data-scope="'+flag.scope+'" title="'+scopeTip(flag.scope,flag.targets,flag.coveredBy)+'">'+esc(text)+'</span>'+
+    return '<span class="pg-line '+info.level+'" data-scope="'+flag.scope+'" data-tip="'+scopeTip(flag.scope,flag.targets,flag.coveredBy)+'">'+esc(text)+'</span>'+
       (flag.coveredByRules?coveringNote(flag.coveredByRules):'');
   }).join('\n');
   var counts={};
   (file.flags||[]).forEach(function(f){counts[f.scope]=(counts[f.scope]||0)+1;});
   var chips=Object.keys(SCOPE_INFO).filter(function(k){return counts[k];}).map(function(k){
     var info=SCOPE_INFO[k];
-    return '<span class="pg-scope'+(info.level==='warn'?'':' '+info.level)+'" data-goto="line" data-scope="'+k+'" title="'+scopeTip(k,scopeTargets[k],scopeCovers[k])+' Click to jump to the first line.'+
+    return '<span class="pg-scope'+(info.level==='warn'?'':' '+info.level)+'" data-goto="line" data-scope="'+k+'" data-tip="'+scopeTip(k,scopeTargets[k],scopeCovers[k])+' Click to jump to the first line.'+
       (file.namespace&&k==='OUTSIDE_NAMESPACE'?' This library lives in '+esc(file.namespace)+'.':'')+'">'+
       SCOPE_ICON[info.level]+' '+counts[k]+' '+info.label+'</span>';
   }).join('');
   return '<div class="pg-file"><div class="pg-file-header">'+
     '<span class="pg-origin'+(targeted?' targeted':'')+'">'+esc(file.origin)+'</span>'+
-    '<span class="pg-name" title="'+esc(file.name)+'">'+esc(file.name)+'</span>'+chips+
-    '<span class="pg-count">'+file.ruleCount+' directives</span></div>'+
+    '<span class="pg-name" data-tip="'+esc(file.name)+'">'+esc(file.name)+'</span>'+chips+
+    '<span class="pg-count">'+fmtInt(file.ruleCount)+' '+plural(file.ruleCount,'directive')+'</span></div>'+
     '<pre class="pg-content">'+lines+'</pre></div>';
 }
 
@@ -804,48 +910,66 @@ function renderModuleCard(component,index,prefix,displayLabel,sizeKey){
   var displaySize=component[listSizeKey]||0;
   var id=prefix+'-'+index;
   unrenderedDetails[id]={component:component,sizeKey:listSizeKey};
-  return '<div class="module-card"><div class="module-header" data-module-id="'+id+'">'+
-    '<div class="module-info"><div class="module-name-row">'+esc(component.name)+'</div>'+
+  // Only Breakdown has an Internal chip for the badge to flip; elsewhere it is a plain label.
+  var internalBadge=prefix==='m'
+    ?'<span class="internal-badge internal-badge-filter" '+tipAttr('A module of this project. Click to hide or show internal components.')+'>Internal</span>'
+    :'<span class="internal-badge">Internal</span>';
+  return '<div class="module-card" data-comp="'+esc(component.name)+'"><div class="module-header" data-module-id="'+id+'" aria-expanded="false">'+
+    '<div class="module-info"><div class="module-name-row"'+(component.name.length>48?' '+tipAttr(component.name):'')+'>'+esc(component.name)+'</div>'+
     renderOwnerBadges(component)+
-    (isInternal(component)?'<span class="internal-badge internal-badge-filter">Internal</span>':'')+'</div>'+
+    (isInternal(component)?internalBadge:'')+'</div>'+
     '<div class="module-stats"><div class="module-stat"><span class="module-stat-label">'+displayLabel+'</span>'+
     '<span class="module-size">'+formatBytes(displaySize)+'</span></div>'+
     '<span class="expand-icon" id="icon-'+id+'">&#9660;</span></div></div>'+
     '<div class="module-details" id="mod-'+id+'"></div></div>';
 }
 
-function toggleModule(id){
+function toggleModule(id,open){
   var details=document.getElementById('mod-'+id);
   var pending=unrenderedDetails[id];
   if(pending){
     details.innerHTML=renderModuleDetails(pending.component,pending.sizeKey);
     delete unrenderedDetails[id];
   }
-  details.classList.toggle('open');
-  document.getElementById('icon-'+id).classList.toggle('open');
+  var isOpen=details.classList.toggle('open',open);
+  document.getElementById('icon-'+id).classList.toggle('open',isOpen);
+  details.previousElementSibling.setAttribute('aria-expanded',isOpen);
 }
 
-// Tabs
-document.querySelectorAll('.tab').forEach(function(tab){
-  tab.addEventListener('click',function(){
-    document.querySelectorAll('.tab').forEach(function(t){t.classList.remove('active');});
-    document.querySelectorAll('.tab-content').forEach(function(c){c.classList.remove('active');});
-    tab.classList.add('active');
-    document.getElementById(tab.dataset.tab).classList.add('active');
-    if(tab.dataset.tab==='insights'&&!insightsRendered){renderInsights();insightsRendered=true;}
-    if(tab.dataset.tab==='ownership')renderOwnership();
-    if(tab.dataset.tab==='proguard'&&!proguardRendered){renderProguardTab();proguardRendered=true;}
+// Tabs. Rendering is lazy: a tab draws itself the first time it is shown. The open tab is kept in
+// the address, so a link or a reload lands on the same tab.
+var rendered={breakdown:true};
+function activateTab(name){
+  var tab=document.querySelector('.tab[data-tab="'+name+'"]');
+  if(!tab||tab.style.display==='none')return false;
+  document.querySelectorAll('.tab').forEach(function(t){
+    t.classList.toggle('active',t===tab);
+    t.setAttribute('aria-selected',t===tab);
   });
+  document.querySelectorAll('.tab-content').forEach(function(c){c.classList.toggle('active',c.id===name);});
+  if(!rendered[name]){
+    rendered[name]=true;
+    if(name==='insights')renderInsights();
+    if(name==='ownership')renderOwnership();
+    if(name==='proguard')renderProguardTab();
+  }
+  // Not "#name": that is the panel's id, and the browser would scroll to it.
+  try{history.replaceState(null,'','#tab='+name);}catch(e){}
+  return true;
+}
+document.querySelectorAll('.tab').forEach(function(tab){
+  tab.addEventListener('click',function(){activateTab(tab.dataset.tab);});
 });
 
 // Header
 (function(){
-  var parts=['Version '+report.version,report.variant];
+  var parts=['Version '+report.version,report.variant].filter(Boolean);
   if(report.rulerVersion)document.getElementById('rulerVersion').textContent=' '+report.rulerVersion;
   document.getElementById('headerTitle').textContent='📱 '+report.name;
   document.getElementById('headerSubtitle').textContent=parts.join(' • ');
+  document.title=report.name+' · App Size Report';
   if(report.dynamicFeatures&&report.dynamicFeatures.length)document.getElementById('tabDynamic').style.display='';
-  if(report.components.some(function(c){return c.proguardRules&&c.proguardRules.length;}))document.getElementById('tabProguard').style.display='';
+  if(report.components.some(hasProguardRules))document.getElementById('tabProguard').style.display='';
 })();
 
 // Summary
@@ -853,56 +977,74 @@ function renderSummary(){
   var internal=report.components.filter(isInternal);
   var intDown=internal.reduce(function(s,c){return s+c.downloadSize;},0);
   var intIns=internal.reduce(function(s,c){return s+c.installSize;},0);
+  var share=function(n,of){return of&&n<=of?' ('+shareText(n,of)+')':'';};
   document.getElementById('summary').innerHTML=
     '<div class="summary-card"><h3>Download Size</h3><div class="value">'+formatBytes(report.downloadSize)+'</div>'+
-    '<div class="label">Compressed APK/AAB</div>'+(internal.length?'<div class="internal-info">Internal: '+formatBytes(intDown)+'</div>':'')+'</div>'+
+    '<div class="label">Compressed, what users download</div>'+(internal.length?'<div class="internal-info">Internal: '+formatBytes(intDown)+share(intDown,report.downloadSize)+'</div>':'')+'</div>'+
     '<div class="summary-card"><h3>Install Size</h3><div class="value">'+formatBytes(report.installSize)+'</div>'+
-    '<div class="label">Uncompressed</div>'+(internal.length?'<div class="internal-info">Internal: '+formatBytes(intIns)+'</div>':'')+'</div>'+
-    '<div class="summary-card"><h3>Components</h3><div class="value">'+report.components.length+'</div>'+
-    '<div class="label">Total Count</div>'+(internal.length?'<div class="internal-info">Internal: '+internal.length+'</div>':'')+'</div>';
+    '<div class="label">Uncompressed, what the app takes on the device</div>'+(internal.length?'<div class="internal-info">Internal: '+formatBytes(intIns)+share(intIns,report.installSize)+'</div>':'')+'</div>'+
+    '<div class="summary-card"><h3>Components</h3><div class="value">'+fmtInt(report.components.length)+'</div>'+
+    '<div class="label">Modules and libraries</div>'+(internal.length?'<div class="internal-info">Internal: '+fmtInt(internal.length)+'</div>':'')+'</div>';
 }
 renderSummary();
 
-// Breakdown
+// Breakdown. Search matches a component's name and its owners.
 function renderBreakdown(){
-  var search=document.getElementById('searchInput').value.toLowerCase();
+  var search=document.getElementById('searchInput').value.trim().toLowerCase();
   var sort=document.getElementById('sortSelect').value;
   currentSort=sort;
   var comps=report.components.filter(matchesBreakdownFilters);
-  if(search)comps=comps.filter(function(c){return c.name.toLowerCase().indexOf(search)!==-1;});
+  if(search)comps=comps.filter(function(c){
+    return c.name.toLowerCase().indexOf(search)!==-1||allOwners(c).some(function(o){return o.toLowerCase().indexOf(search)!==-1;});
+  });
   comps.sort(function(a,b){
     if(sort==='name')return a.name.localeCompare(b.name);
     return (b[sort]||0)-(a[sort]||0);
   });
   var grid=document.getElementById('modulesGrid');
-  if(!comps.length){grid.innerHTML='<div class="no-results">No modules found</div>';return;}
+  if(!comps.length){grid.innerHTML='<div class="no-results">No components match the search and filters.</div>';return;}
   var label=sort==='installSize'?'Install':'Download';
   grid.innerHTML=comps.map(function(c,i){return renderModuleCard(c,i,'m',label);}).join('');
 }
 
-document.querySelectorAll('#breakdownFilters .filter-chip').forEach(function(chip){
-  chip.addEventListener('click',function(){
-    breakdownFilters[chip.dataset.filter]=!breakdownFilters[chip.dataset.filter];
-    syncBreakdownFilterChips();
-    renderBreakdown();
-  });
-});
+bindChips('breakdownFilters',breakdownFilters,renderBreakdown);
 document.getElementById('teamFilterSelect').addEventListener('change',function(){
   breakdownTeamFilter=this.value;
   renderBreakdown();
 });
-// Badges and summary cards that point somewhere: the glossary entry, a component's card (opened,
-// scrolled to the first matching rule line or section), or just a block of the tab.
+
+// Badges, bars and cards that point somewhere: the glossary entry, a component's card (opened,
+// scrolled to the first matching rule line or section), a component in Breakdown, an owner, or a
+// block of the tab.
 function flash(el){
   el.classList.remove('pg-flash');
   void el.offsetWidth;
   el.classList.add('pg-flash');
-  el.scrollIntoView({behavior:'smooth',block:'center'});
+  el.scrollIntoView({behavior:'smooth',block:el.offsetHeight>window.innerHeight*.6?'start':'center'});
+}
+function findByComp(selector,name){
+  return Array.prototype.find.call(document.querySelectorAll(selector),function(c){return c.dataset.comp===name;});
 }
 function openCard(card){
   card.querySelector('.module-details').classList.add('open');
   var icon=card.querySelector('.rule-header .expand-icon');
   if(icon)icon.classList.add('open');
+}
+// Shows a component's card in Breakdown, opened. Search and filters that hide it are cleared first.
+function openModule(name){
+  activateTab('breakdown');
+  var card=findByComp('#modulesGrid .module-card',name);
+  if(!card){
+    document.getElementById('searchInput').value='';
+    breakdownTeamFilter='';
+    document.getElementById('teamFilterSelect').value='';
+    Object.keys(breakdownFilters).forEach(function(k){breakdownFilters[k]=true;});
+    syncBreakdownFilterChips();
+    renderBreakdown();
+    card=findByComp('#modulesGrid .module-card',name);
+  }
+  if(card)toggleModule(card.querySelector('.module-header').dataset.moduleId,true);
+  return card;
 }
 function goTo(el){
   var kind=el.dataset.goto,target=null;
@@ -913,10 +1055,16 @@ function goTo(el){
     if(icon)icon.classList.add('open');
     target=document.getElementById('gl-'+el.dataset.key)||box;
   }else if(kind==='card'){
-    var card=Array.prototype.find.call(document.querySelectorAll('#proguardComponents .rule-card'),function(c){return c.dataset.comp===el.dataset.comp;});
+    var card=findByComp('#proguardComponents .rule-card',el.dataset.comp);
     if(!card)return false;
     openCard(card);
-    target=(el.dataset.scope&&card.querySelector('[data-scope="'+el.dataset.scope+'"]'))||card;
+    // The rule line itself when there is one, not the badge that counts it in the file header.
+    var scope=el.dataset.scope&&'[data-scope="'+el.dataset.scope+'"]';
+    target=(scope&&(card.querySelector('.pg-line'+scope)||card.querySelector(scope)))||card;
+  }else if(kind==='module'){
+    target=openModule(el.dataset.comp);
+  }else if(kind==='owner'){
+    target=selectOwner(el.dataset.owner);
   }else if(kind==='line'){
     var file=el.closest('.pg-file');
     target=file&&file.querySelector('.pg-line[data-scope="'+el.dataset.scope+'"]');
@@ -928,83 +1076,103 @@ function goTo(el){
   return true;
 }
 
+// One click handler for the page. Most specific first: badges and buttons sit inside headers that
+// are clickable themselves.
 document.querySelector('.container').addEventListener('click',function(e){
-  var goto_=e.target.closest('[data-goto]');
-  if(goto_){
-    e.preventDefault();
-    e.stopPropagation();
-    if(goTo(goto_))return;
-  }
+  var more=e.target.closest('.more-toggle');
+  if(more){toggleMore(more);return;}
   var badge=e.target.closest('.owner-badge-filter');
   if(badge){
     e.preventDefault();
-    selectTeamFilter(badge.dataset.owner);
+    selectTeamFilter(badge.dataset.owner,!badge.closest('#breakdown'));
     return;
   }
-  var internalBadge=e.target.closest('.internal-badge-filter');
+  var internalBadge=e.target.closest('#breakdown .internal-badge-filter');
   if(internalBadge){
     e.preventDefault();
     toggleInternalFilter();
     return;
   }
+  var goto_=e.target.closest('[data-goto]');
+  if(goto_){
+    e.preventDefault();
+    if(goTo(goto_))return;
+  }
   // Collapsibles nested in a card's details. Handled before the module header, since the fast
   // path below toggles the whole card.
   var toggled=e.target.closest('[data-collapse]');
   if(toggled){
-    toggled.parentElement.querySelector(toggled.dataset.collapse).classList.toggle('collapsed');
-    toggled.querySelector('.toggle-icon').classList.toggle('open');
+    var open=toggled.parentElement.querySelector(toggled.dataset.collapse).classList.toggle('collapsed');
+    var ti=toggled.querySelector('.toggle-icon');
+    if(ti)ti.classList.toggle('open',!open);
+    toggled.setAttribute('aria-expanded',!open);
     return;
   }
   var ruleHeader=e.target.closest('.rule-header');
   if(ruleHeader){
-    var ruleCard=ruleHeader.parentElement;
-    ruleCard.querySelector('.module-details').classList.toggle('open');
-    document.getElementById('icon-'+ruleHeader.dataset.ruleId).classList.toggle('open');
+    var isOpen=ruleHeader.parentElement.querySelector('.module-details').classList.toggle('open');
+    document.getElementById('icon-'+ruleHeader.dataset.ruleId).classList.toggle('open',isOpen);
+    ruleHeader.setAttribute('aria-expanded',isOpen);
     return;
   }
-  var header=e.target.closest('.module-header');
-  if(!header)return;
-  var id=header.dataset.moduleId;
-  if(id)toggleModule(id);
+  var header=e.target.closest('.module-header[data-module-id]');
+  if(header)toggleModule(header.dataset.moduleId);
 });
 populateTeamFilterSelect();
-document.getElementById('searchInput').addEventListener('input',renderBreakdown);
+// Typing re-renders every card, so wait for a short pause in it.
+var searchTimer=0;
+document.getElementById('searchInput').addEventListener('input',function(){
+  clearTimeout(searchTimer);
+  searchTimer=setTimeout(renderBreakdown,120);
+});
 document.getElementById('sortSelect').addEventListener('change',renderBreakdown);
 renderBreakdown();
 
 // Charts helpers
-function hBarChart(el,items,color){
-  el.innerHTML='';
-  if(!items.length){el.innerHTML='<div class="no-data">No data available</div>';return;}
+// Horizontal bars, longest first. Each item may name the component it opens on click. A file's
+// name keeps its tail when shortened, where the class or file name is; a component keeps its head.
+function hBarChart(el,items,color,tail){
+  if(!items.length){el.innerHTML='<div class="no-data">Nothing to show for these filters.</div>';return;}
   var max=Math.max.apply(null,items.map(function(d){return d.size;}));
-  el.innerHTML=items.map(function(d){
+  el.innerHTML=items.map(function(d,i){
     var pct=max>0?(d.size/max*100):0;
-    var name=d.name.length>28?d.name.substring(0,28)+'...':d.name;
-    return '<div class="hbar-row" '+tipAttr(d.name+': '+formatBytes(d.size))+'>'+
+    var name=d.name;
+    if(tail&&name.length>40){
+      // Cut at a package or path boundary, so what is left starts with a whole segment.
+      name=name.slice(-39);
+      var cut=name.search(/[./]/);
+      if(cut>=0&&cut<16)name=name.slice(cut+1);
+      name='…'+name;
+    }
+    var comp=d.component||d.name;
+    var tip=d.name+(d.component?'\nin '+d.component:'')+'\n'+formatBytes(d.size)+' install size · click to open';
+    return '<div class="hbar-row" data-goto="module" data-comp="'+esc(comp)+'" '+tipAttr(tip)+'>'+
       '<div class="hbar-label"><span>'+esc(name)+'</span><span>'+formatBytes(d.size)+'</span></div>'+
-      '<div class="hbar-track"><div class="hbar-fill" style="width:'+pct+'%;background:'+color+'"></div></div></div>';
+      '<div class="hbar-track" style="animation-delay:'+(i*30)+'ms"><div class="hbar-fill" style="width:'+pct+'%;background:'+color+'"></div></div></div>';
   }).join('');
 }
 
+// A ring of stroked arcs: holds a single 100% slice, which a path arc cannot draw, and leaves a
+// thin gap between slices so neighbours of similar colour stay apart.
 function donutChart(el,data,valueKey,labelKey){
-  el.innerHTML='';
-  if(!data.length){el.innerHTML='<div class="no-data">No data available</div>';return;}
+  if(!data.length){el.innerHTML='<div class="no-data">Nothing to show for these filters.</div>';return;}
   var total=data.reduce(function(s,d){return s+d[valueKey];},0);
-  var w=280,h=280,r=Math.min(w,h)/2-20,cx=w/2,cy=h/2,angle=-Math.PI/2;
-  var svg='<div class="donut-wrap"><svg width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'">';
+  var isSize=valueKey==='size',size=260,c=size/2,r=96,C=2*Math.PI*r,gap=data.length>1?1.5:0,offset=0;
+  var show=function(v){return isSize?formatBytes(v):fmtInt(v)+' '+plural(v,'file');};
+  var svg='<div class="donut-wrap"><svg width="'+size+'" height="'+size+'" viewBox="0 0 '+size+' '+size+'" role="img" aria-label="'+
+    esc((isSize?'Install size':'File count')+' by type')+'"><g transform="rotate(-90 '+c+' '+c+')">';
   data.forEach(function(d,i){
-    var pct=total>0?d[valueKey]/total:0,sweep=pct*2*Math.PI;
-    var x1=cx+r*Math.cos(angle),y1=cy+r*Math.sin(angle);
-    var x2=cx+r*Math.cos(angle+sweep),y2=cy+r*Math.sin(angle+sweep);
-    var large=sweep>Math.PI?1:0;
-    svg+='<path d="M'+cx+','+cy+' L'+x1+','+y1+' A'+r+','+r+' 0 '+large+',1 '+x2+','+y2+' Z" fill="'+COLORS[i%COLORS.length]+'" opacity=".9" '+
-      tipAttr(d[labelKey]+': '+(valueKey==='size'?formatBytes(d[valueKey]):d[valueKey]))+'></path>';
-    angle+=sweep;
+    var len=total>0?d[valueKey]/total*C:0;
+    if(len>0){
+      var drawn=Math.max(len-gap,.5);
+      svg+='<circle class="donut-seg" cx="'+c+'" cy="'+c+'" r="'+r+'" fill="none" stroke="'+COLORS[i%COLORS.length]+'" stroke-width="34" '+
+        'stroke-dasharray="'+drawn.toFixed(2)+' '+(C-drawn).toFixed(2)+'" stroke-dashoffset="'+(-offset).toFixed(2)+'" '+
+        tipAttr(pretty(d[labelKey])+': '+show(d[valueKey])+' ('+shareText(d[valueKey],total)+')')+'></circle>';
+    }
+    offset+=len;
   });
-  var centerVal=valueKey==='size'?formatBytes(total):total.toLocaleString();
-  svg+='<circle cx="'+cx+'" cy="'+cy+'" r="'+(r*.6)+'" fill="#fff"/>'+
-    '<text x="'+cx+'" y="'+(cy-4)+'" text-anchor="middle" font-size="22" font-weight="bold" fill="#333">'+centerVal+'</text>'+
-    '<text x="'+cx+'" y="'+(cy+16)+'" text-anchor="middle" font-size="11" fill="#666">Total '+(valueKey==='size'?'Size':'Count')+'</text></svg></div>';
+  svg+='</g><text x="'+c+'" y="'+(c-2)+'" text-anchor="middle" font-size="22" font-weight="bold" fill="#333">'+(isSize?formatBytes(total):fmtInt(total))+'</text>'+
+    '<text x="'+c+'" y="'+(c+18)+'" text-anchor="middle" font-size="11" fill="#666">'+(isSize?'install size':plural(total,'file'))+'</text></svg></div>';
   el.innerHTML=svg;
 }
 
@@ -1144,9 +1312,14 @@ function growTreemap(el){
   requestAnimationFrame(frame);
 }
 
+// White on dark fills, near-black on light ones, so every label in the palette stays readable.
+function labelColor(hex){
+  var n=parseInt(hex.slice(1),16),l=(.299*(n>>16)+.587*(n>>8&255)+.114*(n&255))/255;
+  return l>.62?'#1a1a1a':'#fff';
+}
+
 function treemap(el,nodes){
-  el.innerHTML='';
-  if(!nodes.length){el.innerHTML='<div class="no-data">No data available</div>';return;}
+  if(!nodes.length){el.innerHTML='<div class="no-data">Nothing to show for these filters.</div>';return;}
   // Percentages are relative to what the treemap draws, not to the app total, so that
   // hiding components through the filter chips does not silently rescale every cell.
   var total=nodes.reduce(function(s,n){return s+n.installSize;},0),
@@ -1161,19 +1334,21 @@ function treemap(el,nodes){
     var x=Math.round(r.x),y=Math.round(r.y),
       cw=Math.round(r.x+r.width)-x,ch=Math.round(r.y+r.height)-y;
     if(cw<TREEMAP_MIN_CELL||ch<TREEMAP_MIN_CELL)return;
-    var pct=total>0?(n.installSize/total*100).toFixed(1):'0.0',
-      owner=n.owner||TREEMAP_UNOWNED;
+    var pct=shareText(n.installSize,total),
+      fill=colors[n.owner||TREEMAP_UNOWNED],ink=labelColor(fill);
     svg+='<rect x="'+x+'" y="'+y+'" width="'+cw+'" height="'+ch+'" data-w="'+cw+'" data-h="'+ch+
-      '" fill="'+colors[owner]+'" fill-opacity=".8" stroke="#fff" stroke-width="2" '+
-      tipAttr(n.name+': '+formatBytes(n.installSize)+' ('+pct+'%)'+(n.owner?' · '+n.owner:''))+
+      '" fill="'+fill+'" fill-opacity=".85" stroke="#fff" stroke-width="2" data-goto="module" data-comp="'+esc(n.name)+'" '+
+      tipAttr(n.name+'\n'+formatBytes(n.installSize)+' · '+pct+' of what is shown'+(n.owner?'\nOwner: '+n.owner:'')+'\nClick to open')+
       '></rect>';
-    // Caliper's thresholds, so a cell is labelled here exactly when it is there.
-    var label=n.name.length>15?n.name.substring(0,15)+'...':n.name;
+    // Caliper's thresholds, so a cell is labelled here exactly when it is there. The label is cut
+    // to what fits the cell rather than to a fixed length.
     if(cw>80&&ch>30){
-      svg+='<text data-label="1" x="'+(x+4)+'" y="'+(y+16)+'" font-size="11" font-weight="bold" fill="#fff" pointer-events="none">'+esc(label)+'</text>';
+      var fits=Math.max(4,Math.floor((cw-8)/6.6));
+      var label=n.name.length>fits?n.name.substring(0,fits-1)+'…':n.name;
+      svg+='<text data-label="1" x="'+(x+5)+'" y="'+(y+17)+'" font-size="11" font-weight="bold" fill="'+ink+'" pointer-events="none">'+esc(label)+'</text>';
     }
     if(cw>80&&ch>45){
-      svg+='<text data-label="1" x="'+(x+4)+'" y="'+(y+30)+'" font-size="10" fill="rgba(255,255,255,.9)" pointer-events="none">'+formatBytes(n.installSize)+'</text>';
+      svg+='<text data-label="1" x="'+(x+5)+'" y="'+(y+31)+'" font-size="10" fill="'+ink+'" fill-opacity=".85" pointer-events="none">'+formatBytes(n.installSize)+' · '+pct+'</text>';
     }
   });
   svg+='</svg>';
@@ -1184,9 +1359,21 @@ function treemap(el,nodes){
 // Insights
 function filteredComponents(){return report.components.filter(matchesInsightsFilters);}
 
+function renderTreemap(comps){
+  var treemapNodes=buildTreemapNodes(comps);
+  treemap(document.getElementById('treemapChart'),treemapNodes);
+  // The legend mirrors treemapOwnerColors, so owner colours keep their meaning when the
+  // insights filters change which owners are on screen.
+  var treemapColors=treemapOwnerColors(treemapNodes);
+  document.getElementById('treemapLegend').innerHTML=Object.keys(treemapColors).map(function(o){
+    return '<div class="legend-item"><div class="legend-swatch" style="background:'+treemapColors[o]+'"></div>'+
+      '<span style="font-weight:600">'+esc(o===TREEMAP_UNOWNED?'Unowned':o)+'</span></div>';
+  }).join('');
+}
+
 function renderInsights(){
   var comps=filteredComponents();
-  var topModules=comps.map(function(c){return {name:c.name,size:c.installSize};}).sort(function(a,b){return b.size-a.size;}).slice(0,20);
+  var topModules=comps.map(function(c){return {name:c.name,size:c.installSize};}).sort(function(a,b){return b.size-a.size;}).slice(0,TOP_CHART);
   hBarChart(document.getElementById('topModulesChart'),topModules,'#063773');
 
   var allFiles=[],allAssets=[];
@@ -1201,27 +1388,19 @@ function renderInsights(){
   });
   allFiles.sort(function(a,b){return b.size-a.size;});
   allAssets.sort(function(a,b){return b.size-a.size;});
-  hBarChart(document.getElementById('topFilesChart'),allFiles.slice(0,20),'#e74c3c');
-  hBarChart(document.getElementById('topAssetsChart'),allAssets.slice(0,20),'#3498db');
+  hBarChart(document.getElementById('topFilesChart'),allFiles.slice(0,TOP_CHART),'#c0392b',true);
+  hBarChart(document.getElementById('topAssetsChart'),allAssets.slice(0,TOP_CHART),'#2980b9',true);
 
-  var treemapNodes=buildTreemapNodes(comps);
-  treemap(document.getElementById('treemapChart'),treemapNodes);
-  // The legend mirrors treemapOwnerColors, so owner colours keep their meaning when the
-  // insights filters change which owners are on screen.
-  var treemapColors=treemapOwnerColors(treemapNodes);
-  document.getElementById('treemapLegend').innerHTML=Object.keys(treemapColors).map(function(o){
-    return '<div class="legend-item"><div class="legend-swatch" style="background:'+treemapColors[o]+'"></div>'+
-      '<span style="font-weight:600">'+esc(o===TREEMAP_UNOWNED?'Unowned':o)+'</span></div>';
-  }).join('');
+  renderTreemap(comps);
 
   var resStats={};
   comps.forEach(function(c){
     (c.files||[]).forEach(function(f){
-      if (isResourcesArsc(f)) return;
+      if(isResourcesArsc(f))return;
       var key;
       if(isBinaryFile(f))key='Binary';
       else if(isImageFile(f))key='Images';
-      else if(f.type==='RESOURCE'&&f.resourceType)key=f.resourceType;
+      else if(f.type==='RESOURCE'&&f.resourceType)key=pretty(f.resourceType);
       else if(f.type==='ASSET')key='Assets';
       else key='Other';
       if(!resStats[key])resStats[key]={size:0,count:0};
@@ -1235,42 +1414,56 @@ function renderInsights(){
   document.getElementById('resourceLegend').innerHTML=resData.map(function(d,i){
     return '<div class="legend-item"><div class="legend-swatch" style="background:'+COLORS[i%COLORS.length]+'"></div>'+
       '<span style="font-weight:600">'+esc(d.type)+'</span><span style="color:#666">'+formatBytes(d.size)+'</span>'+
-      '<span style="color:#999;font-size:11px">('+d.count+' items)</span></div>';
+      '<span style="color:#999;font-size:11px">'+fmtInt(d.count)+' '+plural(d.count,'file')+'</span></div>';
   }).join('');
 
   renderUserImpact();
 }
+var TOP_CHART=20;
+
+// Seconds as people say them: under a second, whole seconds, then minutes and seconds.
+function duration(secs){
+  if(secs<1)return '<1s';
+  if(secs<60)return Math.round(secs)+'s';
+  var m=Math.floor(secs/60),s=Math.round(secs-m*60);
+  if(s===60){m++;s=0;}
+  return m+'m'+(s?' '+s+'s':'');
+}
 
 function renderUserImpact(){
   var dl=report.downloadSize,ins=report.installSize;
-  var networks=[{name:'WiFi',speed:100,color:'#2ecc71',icon:'📶'},{name:'5G',speed:50,color:'#3498db',icon:'📱'},
-    {name:'4G',speed:10,color:'#f39c12',icon:'📱'},{name:'3G',speed:1,color:'#e74c3c',icon:'📱'}];
+  var networks=[{name:'Wi-Fi',speed:100,color:'#27ae60'},{name:'5G',speed:50,color:'#2980b9'},
+    {name:'4G',speed:10,color:'#e67e22'},{name:'3G',speed:1,color:'#c0392b'}];
   var html='<div class="impact-grid">';
   networks.forEach(function(n){
     var secs=(dl*8/1024/1024)/n.speed;
-    var time=secs<60?Math.round(secs)+'s':Math.floor(secs/60)+'m '+Math.round(secs%60)+'s';
-    html+='<div class="impact-card" style="border-left-color:'+n.color+'"><div style="display:flex;justify-content:space-between;margin-bottom:10px">'+
-      '<div style="font-size:24px">'+n.icon+'</div><div style="font-size:14px;color:#666;font-weight:600">'+n.name+'</div></div>'+
-      '<div class="time" style="color:'+n.color+'">'+time+'</div><div class="lbl">Download time for '+formatBytes(dl)+'</div></div>';
+    html+='<div class="impact-card" style="border-left-color:'+n.color+'"><div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px">'+
+      '<div style="font-size:15px;color:#333;font-weight:700">'+n.name+'</div><div style="font-size:12px;color:#999">'+n.speed+' Mbit/s</div></div>'+
+      '<div class="time" style="color:'+n.color+'">'+duration(secs)+'</div><div class="lbl">to download '+formatBytes(dl)+'</div></div>';
   });
   html+='</div><h3 style="font-size:16px;color:#333;margin-bottom:15px">📱 Device Storage Impact</h3><div class="storage-block">';
-  [{name:'32 GB',bytes:32*1024*1024*1024},{name:'64 GB',bytes:64*1024*1024*1024},
-    {name:'128 GB',bytes:128*1024*1024*1024},{name:'256 GB',bytes:256*1024*1024*1024}].forEach(function(d){
-    var pct=ins/d.bytes*100;
-    html+='<div class="storage-row"><div class="storage-header"><span>'+d.name+'</span><span style="color:#063773;font-weight:bold">'+pct.toFixed(3)+'%</span></div>'+
+  [32,64,128,256].forEach(function(gb){
+    var pct=ins/(gb*1024*1024*1024)*100;
+    html+='<div class="storage-row"><div class="storage-header"><span>'+gb+' GB device</span><span style="color:#063773;font-weight:bold">'+
+      (pct>0&&pct<.01?'<0.01':pct.toFixed(2))+'%</span></div>'+
       '<div class="storage-track"><div class="storage-fill" style="width:'+Math.min(pct,100)+'%"></div></div>'+
-      '<div class="storage-sub">'+formatBytes(ins)+' of '+d.name+'</div></div>';
+      '<div class="storage-sub">'+formatBytes(ins)+' installed</div></div>';
   });
   html+='</div>';
   document.getElementById('userImpactSection').innerHTML=html;
 }
 
-document.querySelectorAll('#insightsFilters .filter-chip').forEach(function(chip){
-  chip.addEventListener('click',function(){
-    insightsFilters[chip.dataset.filter]=!insightsFilters[chip.dataset.filter];
-    chip.classList.toggle('active',insightsFilters[chip.dataset.filter]);
-    renderInsights();
-  });
+bindChips('insightsFilters',insightsFilters,renderInsights);
+// The treemap is laid out in pixels, so it is laid out again when its width changes.
+var resizeTimer=0,treemapWidth=0;
+window.addEventListener('resize',function(){
+  clearTimeout(resizeTimer);
+  resizeTimer=setTimeout(function(){
+    var el=document.getElementById('treemapChart');
+    if(!rendered.insights||!el.offsetWidth||el.offsetWidth===treemapWidth)return;
+    treemapWidth=el.offsetWidth;
+    renderTreemap(filteredComponents());
+  },200);
 });
 
 // ProGuard
@@ -1290,14 +1483,19 @@ var PROGUARD_FLAGS=[
   {re:/^-keep(?:class|classmembers)\s[^{]*\*\*[^{]*\{\s*\*\s*;/m,label:'Broad -keep',level:'warn',why:'Heuristic: keeps every class of a ** package with all members, so none of that code can be optimized. Usually wants to be a targeted rule.'},
 ];
 
+// Sorting asks for a component's flags again and again, so each rule list is scanned once.
+var flagCache=new Map();
 function flagsOf(rules){
+  if(flagCache.has(rules))return flagCache.get(rules);
   var hits={};
   rules.forEach(function(file){
     PROGUARD_FLAGS.forEach(function(flag){
       if(flag.re.test(file.content))hits[flag.label]=flag;
     });
   });
-  return Object.keys(hits).map(function(k){return hits[k];});
+  var found=Object.keys(hits).map(function(k){return hits[k];});
+  if(rules.length)flagCache.set(rules,found);
+  return found;
 }
 
 function flagChip(flag,c){
@@ -1306,7 +1504,7 @@ function flagChip(flag,c){
     esc(flag.label)+'</span>';
 }
 
-function plural(n,word){return n===1?word:word+'s';}
+function plural(n,word){return n===1?word:/(s|ss|x|ch|sh)$/.test(word)?word+'es':word+'s';}
 function hasProguardRules(c){return c.proguardRules&&c.proguardRules.length;}
 function directivesOf(c){return (c.proguardRules||[]).reduce(function(s,f){return s+f.ruleCount;},0);}
 // A component belongs on the tab if it ships rules, or if other components' rules reach it.
@@ -1362,7 +1560,6 @@ function affectedBytes(c){
 
 var NOT_KEPT='R8 is free to shrink, rename and optimize these: no keep rule holds them whole. They are in the app because code uses them, not because a rule says so. This is the part of the app the rules do not make bigger.';
 var MAX_CULPRITS=8;
-var crossExpanded=false;
 var compByName={};
 var OFF_SWITCHES=['-dontshrink','-dontobfuscate','-dontoptimize'];
 function offSwitchesOf(c){
@@ -1407,7 +1604,7 @@ function renderProguardTab(){
   var internal=shown.filter(isInternal);
   var internalWith=withRules.filter(isInternal).length;
   var card=function(cls,title,value,label,sub,valueCls,tip,target){
-    return '<div class="summary-card '+cls+'"'+(target?' data-goto="block" data-target="'+target+'" title="Click to jump to the list below"':'')+(!target&&tip?' title="'+esc(tip)+'"':'')+'><h3>'+title+'</h3><div class="value'+(valueCls?' '+valueCls:'')+'">'+value+'</div>'+
+    return '<div class="summary-card '+cls+'"'+(target?' data-goto="block" data-target="'+target+'" data-tip="'+esc((tip?tip+'\n':'')+'Click to jump to the details below')+'"':'')+(!target&&tip?' data-tip="'+esc(tip)+'"':'')+'><h3>'+title+'</h3><div class="value'+(valueCls?' '+valueCls:'')+'">'+value+'</div>'+
       '<div class="label">'+label+'</div>'+(sub?'<div class="sub">'+sub+'</div>':'')+'</div>';
   };
   renderTops(all,issues);
@@ -1453,27 +1650,26 @@ function renderAnatomy(comps){
   var own=sum(function(r){return r.ownKept.bytes;});
   var others=sum(function(r){return r.othersKept.bytes;});
   var pct=function(n){return n/total*100;};
-  el.innerHTML='<div class="reach-bar" title="Install size of the classes, by the rules that keep them">'+
+  el.innerHTML='<div class="reach-bar" data-tip="Install size of the classes, by the rules that keep them">'+
     '<div class="reach-own" style="width:'+pct(own)+'%"></div>'+
     '<div class="reach-others" style="width:'+pct(others)+'%"></div></div>'+
     '<div class="reach-legend">'+
-    '<span title="Classes a keep rule of the component that owns them keeps whole. See Keeps, pins and 0 B in the glossary."><i class="reach-own"></i>Kept by its own component\u2019s rules '+formatBytes(own)+' ('+shareText(own,total)+')</span>'+
-    '<span title="Classes that only a rule of another component keeps whole: drop those rules and R8 may remove or shrink them."><i class="reach-others"></i>Kept by other components\u2019 rules '+formatBytes(others)+' ('+shareText(others,total)+')</span>'+
-    '<span title="'+NOT_KEPT+'"><i class="none"></i>Not kept by a rule '+formatBytes(total-own-others)+' ('+shareText(total-own-others,total)+')</span></div>';
+    '<span data-tip="Classes a keep rule of the component that owns them keeps whole. See Keeps, pins and 0 B in the glossary."><i class="reach-own"></i>Kept by its own component\u2019s rules '+formatBytes(own)+' ('+shareText(own,total)+')</span>'+
+    '<span data-tip="Classes that only a rule of another component keeps whole: drop those rules and R8 may remove or shrink them."><i class="reach-others"></i>Kept by other components\u2019 rules '+formatBytes(others)+' ('+shareText(others,total)+')</span>'+
+    '<span data-tip="'+esc(NOT_KEPT)+'"><i class="none"></i>Not kept by a rule '+formatBytes(total-own-others)+' ('+shareText(total-own-others,total)+')</span></div>';
 }
 
 // Three short lists the numbers above point at. Pinners are split by who can act: an external
 // library is upgraded, replaced or has its rules ignored, an internal one has a team to ask.
 var TOP_N=3;
 function topRow(name,value,share,badges,below,color){
-  return '<div class="top-row"><div class="top-line"><span class="top-name"><span class="nm" data-goto="card" data-comp="'+attrOf(name)+'" title="'+esc(name)+' \u2013 click to open its card">'+esc(name)+'</span>'+(badges||'')+'</span><span>'+value+'</span></div>'+
+  return '<div class="top-row"><div class="top-line"><span class="top-name"><span class="nm" data-goto="card" data-comp="'+attrOf(name)+'" data-tip="'+esc(name)+'\nClick to open its card">'+esc(name)+'</span>'+(badges||'')+'</span><span>'+value+'</span></div>'+
     (share!=null?'<div class="impact-track"><div class="impact-only" style="width:'+share+'%;'+(color?'background:'+color:'')+'"></div></div>':'')+
     (below||'')+'</div>';
 }
-function topPanel(title,hint,rows,total,empty){
+function topPanel(title,hint,rows,empty){
   return '<div class="pg-top"><h3>'+title+'</h3><div class="hint">'+hint+'</div>'+
-    (rows.length?rows.slice(0,TOP_N).join('')+(total>TOP_N?'<div class="top-more">+'+(total-TOP_N)+' more below</div>':'')
-      :'<div class="none">'+empty+'</div>')+'</div>';
+    (rows.length?moreList(rows,TOP_N):'<div class="none">'+empty+'</div>')+'</div>';
 }
 function renderTops(all,issues){
   var pinners=all.filter(function(e){return e.only>0;});
@@ -1482,7 +1678,7 @@ function renderTops(all,issues){
     var top=list.length?list[0].only:0;
     return topPanel(title,hint,list.map(function(e){
       return topRow(e.name,formatBytes(e.only),e.only/top*100,internal?sourceBadges(e.name):'');
-    }),list.length,empty);
+    }),empty);
   };
   var sorted=sortIssues(issues);
   document.getElementById('proguardTops').innerHTML=
@@ -1491,7 +1687,7 @@ function renderTops(all,issues){
     topPanel('Needs a look','Global switches first, then broad keeps and dead rules.',sorted.map(function(c){
       return topRow(c.name,'',null,(isInternal(c)?' <span class="internal-badge">Internal</span>':''),
         '<div class="flag-list" style="margin-top:4px">'+issueChips(c)+'</div>');
-    }),sorted.length,'No global options, broad keeps or dead rules.');
+    }),'No global options, broad keeps or dead rules.');
 }
 function deadChip(c){
   var dead=deadRules(c);
@@ -1517,15 +1713,10 @@ function renderCrossPanel(culprits){
     el.innerHTML='<div class="no-data">None found. No component keeps or rewrites classes another component owns.</div>';
     return;
   }
-  var shown=crossExpanded?culprits:culprits.slice(0,MAX_CULPRITS);
-  var top=Math.max.apply(null,shown.map(function(e){return e.kept;}));
-  el.innerHTML=shown.map(function(e){
+  var top=Math.max.apply(null,culprits.map(function(e){return e.kept;}));
+  el.innerHTML=moreList(culprits.map(function(e){
     return impactRow(e.name,e.targets+' '+plural(e.targets,'component'),e.kept,e.only,top,e.rules,sourceBadges(e.name),e.members);
-  }).join('')+
-    (culprits.length>MAX_CULPRITS?'<button class="impact-toggle" id="crossToggle">'+
-      (crossExpanded?'Show fewer':'Show '+(culprits.length-MAX_CULPRITS)+' more')+'</button>':'');
-  var t=document.getElementById('crossToggle');
-  if(t)t.addEventListener('click',function(){crossExpanded=!crossExpanded;renderCrossPanel(culprits);});
+  }),MAX_CULPRITS,plural(culprits.length-MAX_CULPRITS,'component'));
 }
 
 // The same ranking per owning team, for internal components only: a team can act on its own
@@ -1547,33 +1738,33 @@ function renderTeamsPanel(culprits){
   if(!rows.length){el.innerHTML='';return;}
   var top=rows[0].only;
   el.innerHTML='<div class="reach-title pg-sub">By team, internal components only</div>'+
-    rows.slice(0,MAX_CULPRITS).map(function(t){
-      return impactRow(t.name,t.sources+' '+plural(t.sources,'component'),t.only,t.only,top,[]);
-    }).join('');
+    moreList(rows.map(function(t){
+      return impactRow(t.name,t.sources+' '+plural(t.sources,'component'),t.only,t.only,top,[],'','',true);
+    }),MAX_CULPRITS,plural(rows.length-MAX_CULPRITS,'team'));
 }
 
 // One component's rules as a bar against the largest: dark is what only its rules keep, so what
 // dropping them can save at most; light is what other rules keep as well.
-function impactRow(name,meta,kept,only,top,rules,badges,members){
+function impactRow(name,meta,kept,only,top,rules,badges,members,isTeam){
   var pct=function(n){return top?n/top*100:0;};
-  var rest=rules.slice(MAX_RULES);
-  return '<div class="impact-row"><div class="impact-head"><span><span data-goto="card" data-comp="'+attrOf(name)+'" title="Open its card">'+esc(name)+'</span>'+(badges||'')+'</span><span>'+keptText(kept,only,members)+
+  var who=isTeam
+    ?'<span class="owner-badge owner-badge-filter" data-owner="'+esc(name)+'" '+tipAttr('Click to show only '+name+'\u2019s components in Breakdown.')+'>'+esc(name)+'</span>'
+    :'<span data-goto="card" data-comp="'+attrOf(name)+'" data-tip="Click to open its card">'+esc(name)+'</span>';
+  return '<div class="impact-row"><div class="impact-head"><span>'+who+(badges||'')+'</span><span>'+keptText(kept,only,members)+
     ' \u00b7 '+meta+'</span></div>'+
-    '<div class="impact-track" title="Dark: kept by these rules alone. Light: kept by other rules too.">'+
+    '<div class="impact-track" data-tip="Dark: kept by these rules alone. Light: kept by other rules too.">'+
     '<div class="impact-only" style="width:'+pct(only)+'%"></div>'+
     '<div class="impact-fill" style="width:'+pct(kept-only)+'%"></div></div>'+
-    (rules.length?'<div class="impact-rules">'+rules.slice(0,MAX_RULES).map(ruleChip).join('')+
-      (rest.length?'<span class="impact-more" title="'+esc(rest.map(function(r){return r.directive;}).join('\n'))+'">+'+
-        rest.length+' more</span>':'')+'</div>':'')+'</div>';
+    (rules.length?'<div class="impact-rules">'+moreInline(rules.map(ruleChip),MAX_RULES)+'</div>':'')+'</div>';
 }
 function keptText(kept,only,members){
-  if(!kept)return members?'keeps no class, pins '+members.toLocaleString('en-US')+' '+plural(members,'member'):'keeps nothing';
+  if(!kept)return members?'keeps no class, pins '+fmtInt(members)+' '+plural(members,'member'):'keeps nothing';
   if(only===kept)return 'keeps '+formatBytes(kept)+' alone';
   return 'keeps '+formatBytes(kept)+(only?', '+formatBytes(only)+' of it alone':', all shared');
 }
 function ruleChip(r){
   var forbids=(r.constraints||[]).map(function(c){return {DONT_SHRINK:'shrinking',DONT_OBFUSCATE:'obfuscating',DONT_OPTIMIZE:'optimizing'}[c]||c;});
-  return '<code title="'+esc(r.directive+(forbids.length?'\nR8 may not do: '+forbids.join(', '):''))+'">'+esc(r.directive)+(r.bytes?' <b>'+formatBytes(r.bytes)+'</b>':r.members?' <b>'+r.members.toLocaleString('en-US')+' members</b>':'')+'</code>';
+  return '<code data-tip="'+esc(r.directive+(forbids.length?'\nR8 may not do: '+forbids.join(', '):''))+'">'+esc(r.directive)+(r.bytes?' <b>'+formatBytes(r.bytes)+'</b>':r.members?' <b>'+r.members.toLocaleString('en-US')+' members</b>':'')+'</code>';
 }
 
 // Each card tells the rule story of one component: how far other libraries' rules reach into it,
@@ -1590,26 +1781,26 @@ function renderRuleCard(component,i){
   var reach=component.proguardReach;
   var by=visibleImpacts(reach).length;
   return '<div class="rule-card" data-comp="'+attrOf(component.name)+'">'+
-    '<div class="module-header rule-header" data-rule-id="'+id+'">'+
+    '<div class="module-header rule-header" data-rule-id="'+id+'" aria-expanded="false">'+
     '<div class="module-info"><div class="module-name-row">'+esc(component.name)+'</div>'+
     renderOwnerBadges(component)+
-    (isInternal(component)?'<span class="internal-badge internal-badge-filter">Internal</span>':'')+
-    (cross?' <span class="pg-scope" data-goto="card" data-comp="'+attrOf(component.name)+'" data-scope="CROSS_DEPENDENCY" title="Its rules act on classes of '+cost.targets+' other '+plural(cost.targets,'component')+
+    (isInternal(component)?'<span class="internal-badge">Internal</span>':'')+
+    (cross?' <span class="pg-scope" data-goto="card" data-comp="'+attrOf(component.name)+'" data-scope="CROSS_DEPENDENCY" data-tip="Its rules act on classes of '+cost.targets+' other '+plural(cost.targets,'component')+
       ' and keep '+formatBytes(cost.kept)+' of them, '+formatBytes(cost.only)+' alone. Click to jump to the first one.">&#8594; '+cross+' cross-dependency'+
       (cost.only?' \u00b7 up to '+formatBytes(cost.only):'')+'</span>':'')+
-    (outside?' <span class="pg-scope" data-goto="card" data-comp="'+attrOf(component.name)+'" data-scope="OUTSIDE_NAMESPACE" title="Rules this component ships that name another package. Click to jump to the first one.">&#9888;&#xFE0E; '+outside+' outside namespace</span>':'')+
-    (by?' <span class="pg-scope info" data-goto="card" data-comp="'+attrOf(component.name)+'" data-scope="reach" title="Other components ship rules that match its classes. Click to see which.">&#8623; affected by '+by+'</span>':'')+
-    (reach&&reach.generatedKept&&reach.generatedKept.classes?' <span class="pg-scope generated" data-goto="card" data-comp="'+attrOf(component.name)+'" data-scope="generated" title="'+
+    (outside?' <span class="pg-scope" data-goto="card" data-comp="'+attrOf(component.name)+'" data-scope="OUTSIDE_NAMESPACE" data-tip="Rules this component ships that name another package. Click to jump to the first one.">&#9888;&#xFE0E; '+outside+' outside namespace</span>':'')+
+    (by?' <span class="pg-scope info" data-goto="card" data-comp="'+attrOf(component.name)+'" data-scope="reach" data-tip="Other components ship rules that match its classes. Click to see which.">&#8623; affected by '+by+'</span>':'')+
+    (reach&&reach.generatedKept&&reach.generatedKept.classes?' <span class="pg-scope generated" data-goto="card" data-comp="'+attrOf(component.name)+'" data-scope="generated" data-tip="'+
       attrOf(reach.generatedKept.classes+' '+plural(reach.generatedKept.classes,'class')+' ('+formatBytes(reach.generatedKept.bytes)+') kept by rules that no component ships in a rule file: '+
       reach.generatedBy.slice(0,3).join(', ')+(reach.generatedBy.length>3?' and '+(reach.generatedBy.length-3)+' more':'')+'. Click to see.')+'">&#9881;&#xFE0E; '+
       reach.generatedKept.classes+' kept by generated rules</span>':'')+'</div>'+
     '<div class="module-stats"><div class="module-stat"><span class="module-stat-label">Directives</span>'+
     '<span class="module-size">'+directivesOf(component)+'</span></div>'+
-    (directivesOf(component)?'<div class="module-stat" title="Install size of classes its own rules keep, in this component and in others. Zero means its rules do not make the app bigger.">'+
+    (directivesOf(component)?'<div class="module-stat" data-tip="Install size of classes its own rules keep, in this component and in others. Zero means its rules do not make the app bigger.">'+
       '<span class="module-stat-label">Keeps</span><span class="module-size">'+formatBytes(pinnedByOwn(component))+'</span></div>':'')+
-    (component.classSurvival?'<div class="module-stat" title="'+attrOf(survivalText(component.classSurvival))+'">'+
+    (component.classSurvival?'<div class="module-stat" data-tip="'+attrOf(survivalText(component.classSurvival))+'">'+
       '<span class="module-stat-label">In the app</span><span class="module-size">'+survivalShare(component.classSurvival)+'</span></div>':'')+
-    (reach&&reach.othersKept.bytes?'<div class="module-stat" title="Install size of this component’s classes that only other components’ rules keep.">'+
+    (reach&&reach.othersKept.bytes?'<div class="module-stat" data-tip="Install size of this component’s classes that only other components’ rules keep.">'+
       '<span class="module-stat-label">Kept by others</span><span class="module-size">'+formatBytes(reach.othersKept.bytes)+'</span></div>':'')+
     '<span class="expand-icon" id="icon-'+id+'">&#9660;</span></div></div>'+
     '<div class="module-details">'+
@@ -1658,9 +1849,9 @@ function survivalShare(sv){return Math.round(sv.inApp/sv.shipped*100)+'%';}
 function survivalText(sv){
   var gone=sv.shipped-sv.inApp;
   return gone>0
-    ?sv.inApp.toLocaleString('en-US')+' of the '+sv.shipped.toLocaleString('en-US')+' classes this component ships are in the app. R8 removed, merged or inlined the other '+
+    ?fmtInt(sv.inApp)+' of the '+fmtInt(sv.shipped)+' classes this component ships '+(sv.inApp===1?'is':'are')+' in the app. R8 removed, merged or inlined the other '+
       gone.toLocaleString('en-US')+'. Counted in classes: what it dropped has no size in this report.'
-    :'All '+sv.shipped.toLocaleString('en-US')+' classes this component ships are in the app.';
+    :(sv.shipped===1?'The one class':'All '+fmtInt(sv.shipped)+' classes')+' this component ships '+(sv.shipped===1?'is':'are')+' in the app.';
 }
 
 // What the rules a component ships keep, in itself and in other components.
@@ -1707,18 +1898,18 @@ function renderReach(reach){
   var pct=function(n){return Math.max(0,n/reach.bytes*100);};
   var unpinned=reach.bytes-reach.ownKept.bytes-reach.othersKept.bytes;
   var bar='<div class="reach-title">Keep reach <span style="font-weight:400;text-transform:none;letter-spacing:0">\u00b7 '+
-    reach.classes+' classes, '+formatBytes(reach.bytes)+'</span></div>'+
-    '<div class="reach-bar" title="Install size of the classes, by the rules that keep them">'+
+    fmtInt(reach.classes)+' '+plural(reach.classes,'class')+', '+formatBytes(reach.bytes)+'</span></div>'+
+    '<div class="reach-bar" data-tip="Install size of the classes, by the rules that keep them">'+
     '<div class="reach-own" style="width:'+pct(reach.ownKept.bytes)+'%"></div>'+
     '<div class="reach-others" style="width:'+pct(reach.othersKept.bytes)+'%"></div></div>'+
     '<div class="reach-legend">'+
-    '<span title="Classes a keep rule of this component keeps whole. Rules that keep only members are counted below."><i class="reach-own"></i>Classes kept by its own rules '+formatBytes(reach.ownKept.bytes)+' ('+reach.ownKept.classes+')</span>'+
-    '<span><i class="reach-others"></i>Kept only by others '+formatBytes(reach.othersKept.bytes)+' ('+reach.othersKept.classes+')</span>'+
-    '<span title="'+NOT_KEPT+'"><i class="none"></i>Not kept by a rule '+formatBytes(unpinned)+'</span></div>'+
-    (reach.ownMembers&&reach.ownMembers.count?'<div class="reach-legend" title="R8 sizes no member. The size is that of the classes declaring them, the most these rules can hold.">'+
-      '<span>Members its own rules pin: '+reach.ownMembers.count.toLocaleString('en-US')+' in '+reach.ownMembers.classes+' classes, up to '+formatBytes(reach.ownMembers.bytes)+' of class code</span></div>':'');
+    '<span data-tip="Classes a keep rule of this component keeps whole. Rules that keep only members are counted below."><i class="reach-own"></i>Classes kept by its own rules '+formatBytes(reach.ownKept.bytes)+' ('+reach.ownKept.classes+')</span>'+
+    (reach.othersKept.bytes?'<span data-tip="Classes that only other components\u2019 rules keep whole."><i class="reach-others"></i>Kept only by others '+formatBytes(reach.othersKept.bytes)+' ('+reach.othersKept.classes+')</span>':'')+
+    (unpinned>0?'<span data-tip="'+esc(NOT_KEPT)+'"><i class="none"></i>Not kept by a rule '+formatBytes(unpinned)+'</span>':'')+'</div>'+
+    (reach.ownMembers&&reach.ownMembers.count?'<div class="reach-legend" data-tip="R8 sizes no member. The size is that of the classes declaring them, the most these rules can hold.">'+
+      '<span>Members its own rules pin: '+reach.ownMembers.count.toLocaleString('en-US')+' in '+reach.ownMembers.classes+' '+plural(reach.ownMembers.classes,'class')+', up to '+formatBytes(reach.ownMembers.bytes)+' of class code</span></div>':'');
   if(reach.generatedKept&&reach.generatedKept.classes){
-    bar+='<div class="reach-legend" data-scope="generated" title="AGP\u2019s default files, the rules it generates from the manifest and layouts, or a project module. They are in no component\u2019s rule file.">'+
+    bar+='<div class="reach-legend" data-scope="generated" data-tip="AGP\u2019s default files, the rules it generates from the manifest and layouts, or a project module. They are in no component\u2019s rule file.">'+
       '<span><i class="none"></i>Kept by generated rules '+formatBytes(reach.generatedKept.bytes)+' ('+reach.generatedKept.classes+'): '+
       esc(reach.generatedBy.slice(0,3).join(', '))+(reach.generatedBy.length>3?' and '+(reach.generatedBy.length-3)+' more':'')+'</span></div>';
   }
@@ -1740,10 +1931,10 @@ function renderProguardFlags(issues){
     return;
   }
   el.innerHTML=sortIssues(issues).map(function(c){
-    return '<div class="rule-card"><div class="module-header" style="cursor:default">'+
+    return '<div class="rule-card"><div class="module-header" data-goto="card" data-comp="'+attrOf(c.name)+'" '+tipAttr('Click to open its rules')+'>'+
       '<div class="module-info"><div class="module-name-row">'+esc(c.name)+'</div>'+renderOwnerBadges(c)+
       (isInternal(c)?'<span class="internal-badge">Internal</span>':'')+'</div>'+
-      '<div class="flag-list">'+issueChips(c)+'</div></div></div>';
+      '<div class="flag-list">'+issueChips(c)+'</div><span class="go-arrow" aria-hidden="true">&#8594;</span></div></div>';
   }).join('');
 }
 
@@ -1839,13 +2030,7 @@ function renderProguardExplainer(){
     ' adding a single file to it, which is what the badges above make visible.</p>';
 }
 
-document.querySelectorAll('#proguardFilters .filter-chip').forEach(function(chip){
-  chip.addEventListener('click',function(){
-    proguardFilters[chip.dataset.filter]=!proguardFilters[chip.dataset.filter];
-    chip.classList.toggle('active',proguardFilters[chip.dataset.filter]);
-    renderProguardTab();
-  });
-});
+bindChips('proguardFilters',proguardFilters,renderProguardTab);
 
 // Ownership
 // A co-owned component is counted under every owner listed. The chart used to count only
@@ -1861,11 +2046,12 @@ document.querySelectorAll('#proguardFilters .filter-chip').forEach(function(chip
 // drill-down re-sorts each owner's own component list by the size key it displays, so it
 // does not rely on that order. A co-owned component appears under each of its owners, so
 // the same entry is shared between lists rather than copied.
+var UNOWNED='Unowned';
 function prepareOwnerGroupData(sortBy){
   var owners={};
   report.components.filter(matchesOwnershipFilters).forEach(function(c){
     var names=allOwners(c);
-    if(!names.length)names=['others'];
+    if(!names.length)names=[UNOWNED];
     names.forEach(function(o){
       if(!owners[o])owners[o]={download:0,install:0,components:0,files:0,list:[]};
       owners[o].download+=c.downloadSize;
@@ -1875,87 +2061,94 @@ function prepareOwnerGroupData(sortBy){
       owners[o].list.push(c);
     });
   });
-  var list=Object.keys(owners).map(function(k){return {name:k,data:owners[k]};});
-  list.sort(function(a,b){return b.data[sortBy==='installSize'?'install':'download']-a.data[sortBy==='installSize'?'install':'download'];});
-  return list;
+  var key=sortBy==='installSize'?'install':'download';
+  return Object.keys(owners).map(function(k){return {name:k,data:owners[k]};})
+    .sort(function(a,b){return b.data[key]-a.data[key];});
 }
 
 function renderOwnershipChart(){
   var chart=document.getElementById('ownershipChart');
   if(!ownerGroupData.length){
-    chart.innerHTML='<div class="no-results"><p>No ownership data available.</p></div>';
+    chart.innerHTML='<div class="no-results">No components for these filters.</div>';
     return;
   }
   var max=Math.max.apply(null,ownerGroupData.map(function(o){
     return Math.max(o.data.download,o.data.install);
   }));
   var html='<div class="owner-bar-grid">';
-  ownerGroupData.forEach(function(o){
+  ownerGroupData.forEach(function(o,i){
     var dh=max>0?(o.data.download/max*100):0,ih=max>0?(o.data.install/max*100):0;
-    html+='<div class="owner-bar-group"><div class="owner-bar-label" title="'+esc(o.name)+'">'+esc(o.name)+'</div>'+
-      '<div class="owner-bar-pair"><div class="owner-bar-col" '+tipAttr('Download: '+formatBytes(o.data.download))+'>'+
-      '<div class="owner-bar-track"><div class="owner-bar download" style="height:'+dh+'%"></div></div><div class="owner-bar-caption">DL</div></div>'+
-      '<div class="owner-bar-col" '+tipAttr('Install: '+formatBytes(o.data.install))+'>'+
-      '<div class="owner-bar-track"><div class="owner-bar install" style="height:'+ih+'%"></div></div><div class="owner-bar-caption">INS</div></div></div></div>';
+    html+='<div class="owner-bar-group'+(o.name===selectedOwner?' selected':'')+'" data-goto="owner" data-owner="'+esc(o.name)+'" '+
+      tipAttr(o.name+'\nDownload '+formatBytes(o.data.download)+' · Install '+formatBytes(o.data.install)+'\n'+
+        fmtInt(o.data.components)+' '+plural(o.data.components,'component')+' · click for details')+'>'+
+      '<div class="owner-bar-label">'+esc(o.name)+'</div>'+
+      '<div class="owner-bar-pair"><div class="owner-bar-col">'+
+      '<div class="owner-bar-track"><div class="owner-bar download" style="height:'+dh+'%;animation-delay:'+(i*30)+'ms"></div></div><div class="owner-bar-caption">DL</div></div>'+
+      '<div class="owner-bar-col">'+
+      '<div class="owner-bar-track"><div class="owner-bar install" style="height:'+ih+'%;animation-delay:'+(i*30+60)+'ms"></div></div><div class="owner-bar-caption">INS</div></div></div></div>';
   });
   html+='</div><div class="owner-legend"><span><i style="background:#063773"></i>Download size</span><span><i style="background:#2ecc71"></i>Install size</span></div>';
   chart.innerHTML=html;
 }
 
+// The owner in the drill-down, by name, so it survives a change of sort or filter.
+var selectedOwner='';
 function renderOwnership(){
   var sort=document.getElementById('ownershipSortSelect').value;
   ownerGroupData=prepareOwnerGroupData(sort);
+  if(!ownerGroupData.some(function(o){return o.name===selectedOwner;}))
+    selectedOwner=ownerGroupData.length?ownerGroupData[0].name:'';
   renderOwnershipChart();
   var sel=document.getElementById('ownerSelect');
-  sel.innerHTML='<option value="">Select an owner...</option>';
-  ownerGroupData.forEach(function(o,i){
+  sel.innerHTML='';
+  ownerGroupData.forEach(function(o){
     var opt=document.createElement('option');
-    opt.value=i;
+    opt.value=o.name;
     opt.textContent=o.name+' ('+formatBytes(o.data[sort==='installSize'?'install':'download'])+')';
     sel.appendChild(opt);
   });
-  if(ownerGroupData.length){
-    sel.value='0';
-    renderOwnerDetails('0');
-  }else{
-    sel.value='';
-    document.getElementById('ownerDetailSection').style.display='none';
-  }
+  sel.value=selectedOwner;
+  renderOwnerDetails();
 }
 
-function renderOwnerDetails(idx){
+// An owner's share of the app. Co-owned components count for every owner, so past 100% it says nothing.
+function ofApp(n,total){return total&&n<=total?' \u00b7 '+shareText(n,total)+' of the app':'';}
+
+function selectOwner(name){
+  activateTab('ownership');
+  selectedOwner=name;
+  document.getElementById('ownerSelect').value=name;
+  document.querySelectorAll('#ownershipChart .owner-bar-group').forEach(function(g){g.classList.toggle('selected',g.dataset.owner===name);});
+  renderOwnerDetails();
+  return document.getElementById('ownerDetailSection');
+}
+
+function renderOwnerDetails(){
   var section=document.getElementById('ownerDetailSection');
-  if(idx===''){section.style.display='none';return;}
-  var owner=ownerGroupData[parseInt(idx,10)];
+  var owner=ownerGroupData.filter(function(o){return o.name===selectedOwner;})[0];
   if(!owner){section.style.display='none';return;}
   section.style.display='block';
+  var d=owner.data;
   document.getElementById('ownerDetailSummary').innerHTML=
-    '<div class="owner-stat"><div class="num">'+owner.data.components+'</div><div class="lbl">Component(s)</div></div>'+
-    '<div class="owner-stat"><div class="num">'+owner.data.files+'</div><div class="lbl">File(s)</div></div>'+
-    '<div class="owner-stat"><div class="num blue">'+formatBytes(owner.data.download)+'</div><div class="lbl">Download size</div></div>'+
-    '<div class="owner-stat"><div class="num green">'+formatBytes(owner.data.install)+'</div><div class="lbl">Install size</div></div>';
+    '<div class="owner-stat"><div class="num">'+fmtInt(d.components)+'</div><div class="lbl">'+plural(d.components,'Component')+'</div></div>'+
+    '<div class="owner-stat"><div class="num">'+fmtInt(d.files)+'</div><div class="lbl">'+plural(d.files,'File')+'</div></div>'+
+    '<div class="owner-stat"><div class="num blue">'+formatBytes(d.download)+'</div><div class="lbl">Download size'+ofApp(d.download,report.downloadSize)+'</div></div>'+
+    '<div class="owner-stat"><div class="num green">'+formatBytes(d.install)+'</div><div class="lbl">Install size'+ofApp(d.install,report.installSize)+'</div></div>';
   // The owner drill-down used to read currentSort, which belongs to the Breakdown tab,
   // so its own sort control was ignored. Read the ownership tab's selection instead,
   // and sort on the same key the cards display.
   var sort=document.getElementById('ownershipSortSelect').value;
   var key=sort==='installSize'?'installSize':'downloadSize';
   var label=sort==='installSize'?'Install':'Download';
-  document.getElementById('ownerModulesGrid').innerHTML=owner.data.list.slice().sort(function(a,b){
+  var idx=ownerGroupData.indexOf(owner);
+  document.getElementById('ownerModulesGrid').innerHTML=d.list.slice().sort(function(a,b){
     return (b[key]||0)-(a[key]||0);
   }).map(function(c,i){return renderModuleCard(c,i,'o'+idx,label,key);}).join('');
 }
 
-document.querySelectorAll('#ownershipFilters .filter-chip').forEach(function(chip){
-  chip.addEventListener('click',function(){
-    ownershipFilters[chip.dataset.filter]=!ownershipFilters[chip.dataset.filter];
-    chip.classList.toggle('active',ownershipFilters[chip.dataset.filter]);
-    renderOwnership();
-  });
-});
-document.getElementById('ownershipSortSelect').addEventListener('change',function(){
-  renderOwnership();
-});
-document.getElementById('ownerSelect').addEventListener('change',function(){renderOwnerDetails(this.value);});
+bindChips('ownershipFilters',ownershipFilters,renderOwnership);
+document.getElementById('ownershipSortSelect').addEventListener('change',renderOwnership);
+document.getElementById('ownerSelect').addEventListener('change',function(){selectOwner(this.value);});
 
 // Dynamic features
 // renderModuleCard derives the size shown in each card's file lists from currentSort,
@@ -1970,6 +2163,10 @@ if(report.dynamicFeatures&&report.dynamicFeatures.length){
     return renderModuleCard(comp,i,'d',label,key);
   }).join('');
 }
+
+// Open the tab named in the address, if there is one and this report has it.
+var hashTab=/^#tab=(\w+)$/.exec(location.hash);
+if(hashTab)activateTab(hashTab[1]);
 
 })();
 </script>

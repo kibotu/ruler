@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The HTML report: every "+N more" list expands in place, including the top pinners, a rule's matches, the teams
+  panel (which used to stop at 8) and a component's files (the first 50 show). A card under "Global options, broad
+  keeps and dead rules" opens that component's rules. Insights bars and treemap cells open the component in
+  Breakdown, and Ownership bars open the owner.
+- Tooltips: all of them show at once, wrap instead of running off the screen, and show for keyboard focus too.
+  Everything clickable can be reached by keyboard. The open tab is kept in the address (`report.html#tab=proguard`).
+- Short motion where something appears (bars, opened cards, tabs). It is off when the system asks for reduced motion.
+- The report fits a phone screen and prints without its controls.
+
+### Fixed
+
+- Owner and Internal badges outside Breakdown changed Breakdown's filter without showing it. An owner badge now
+  switches to Breakdown with that filter. An Internal badge outside Breakdown is only a label.
+- Ownership went back to the first owner each time the tab was opened.
+- The resource donuts drew nothing when a single type held everything.
+- A dead or covered badge jumped to the badge in the file header, not to the rule line.
+- Durations like "1m 60s", "0s" for apps that download in under a second, and "1 classes".
+- Quotes in names could break tooltips. Escaping no longer creates a DOM node per string, which made large reports slow.
+
 ## [4.8.0] - 2026-12-09
 
 ### Added
