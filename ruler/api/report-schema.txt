@@ -1,0 +1,98 @@
+# The shape of report.json. Generated: run `./gradlew :ruler:dumpReportSchema`.
+# Fields and enum values may be added. Removing or retyping one breaks whoever reads the report.
+# `= optional` marks a key that may be missing, so readers treat it as null.
+AppComponent.name: String
+AppComponent.type: ComponentType
+AppComponent.downloadSize: Long
+AppComponent.installSize: Long
+AppComponent.files: List<AppFile>?
+AppComponent.owner: String? = optional
+AppComponent.additionalOwners: List<String>? = optional
+AppComponent.internal: Boolean? = optional
+AppComponent.proguardRules: List<ProguardRuleFile>? = optional
+AppComponent.proguardReach: ProguardReach? = optional
+AppComponent.classSurvival: ClassSurvival? = optional
+AppFile.name: String
+AppFile.type: FileType
+AppFile.downloadSize: Long
+AppFile.installSize: Long
+AppFile.owner: String? = optional
+AppFile.additionalOwners: List<String>? = optional
+AppFile.resourceType: ResourceType? = optional
+AppReport.name: String
+AppReport.version: String
+AppReport.variant: String
+AppReport.downloadSize: Long
+AppReport.installSize: Long
+AppReport.components: List<AppComponent>
+AppReport.dynamicFeatures: List<DynamicFeature>
+AppReport.proguardVerifiedByR8: Boolean = optional
+AppReport.rulerVersion: String = optional
+ClassSurvival.shipped: Int
+ClassSurvival.inApp: Int
+ComponentType.INTERNAL
+ComponentType.EXTERNAL
+CoveringRule.directive: String
+CoveringRule.source: String?
+CoveringRule.line: Int
+DynamicFeature.name: String
+DynamicFeature.downloadSize: Long
+DynamicFeature.installSize: Long
+DynamicFeature.files: List<AppFile>?
+DynamicFeature.owner: String? = optional
+DynamicFeature.additionalOwners: List<String>? = optional
+DynamicFeature.internal: Boolean? = optional
+FileType.CLASS
+FileType.RESOURCE
+FileType.ASSET
+FileType.NATIVE_LIB
+FileType.NATIVE_FILE
+FileType.OTHER
+Members.count: Int = optional
+Members.classes: Int = optional
+Members.bytes: Long = optional
+Pinned.classes: Int
+Pinned.bytes: Long
+ProguardReach.classes: Int
+ProguardReach.bytes: Long
+ProguardReach.ownKept: Pinned
+ProguardReach.othersKept: Pinned
+ProguardReach.ownMembers: Members = optional
+ProguardReach.generatedKept: Pinned = optional
+ProguardReach.generatedBy: List<String> = optional
+ProguardReach.affectedBy: List<RuleImpact>
+ProguardRuleFile.origin: String
+ProguardRuleFile.name: String
+ProguardRuleFile.content: String
+ProguardRuleFile.ruleCount: Int
+ProguardRuleFile.namespace: String? = optional
+ProguardRuleFile.flags: List<RuleFlag>? = optional
+ResourceType.DRAWABLE
+ResourceType.LAYOUT
+ResourceType.FONT
+ResourceType.RAW
+ResourceType.VALUES
+ResourceType.OTHER
+RuleFlag.line: Int
+RuleFlag.directive: String
+RuleFlag.scope: RuleScope
+RuleFlag.targets: List<String>? = optional
+RuleFlag.coveredBy: List<String>? = optional
+RuleFlag.coveredByRules: List<CoveringRule>? = optional
+RuleImpact.source: String
+RuleImpact.classes: Int
+RuleImpact.kept: Pinned
+RuleImpact.onlyTheirs: Pinned
+RuleImpact.members: Members = optional
+RuleImpact.rules: List<RuleMatch>
+RuleMatch.directive: String
+RuleMatch.classes: Int
+RuleMatch.bytes: Long
+RuleMatch.constraints: List<String>? = optional
+RuleMatch.members: Int = optional
+RuleScope.CROSS_DEPENDENCY
+RuleScope.OUTSIDE_NAMESPACE
+RuleScope.ALL_CLASSES
+RuleScope.CROSS_CUTTING
+RuleScope.NO_MATCH
+RuleScope.REDUNDANT

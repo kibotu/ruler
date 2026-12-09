@@ -18,6 +18,9 @@ dependencyResolutionManagement {
     versionCatalogs {
         create("libs") {
             from(files("../gradle/libs.versions.toml"))
+            // `-PagpVersion=9.2.1` builds the sample with another Android Gradle plugin than the
+            // catalog's, which is how CI checks the oldest AGP that Ruler supports.
+            providers.gradleProperty("agpVersion").orNull?.let { version("agp", it) }
         }
     }
 }

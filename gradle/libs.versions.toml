@@ -1,3 +1,7 @@
+[versions]
+# The Android Gradle plugin Ruler is built against and the sample app is measured with.
+agp = "9.5.3"
+
 [libraries]
 # Kotlin
 kotlin-gradlePlugin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version = "2.4.21" }
@@ -5,10 +9,10 @@ kotlin-daemonClient = { module = "org.jetbrains.kotlin:kotlin-daemon-client", ve
 kotlin-daemonEmbeddable = { module = "org.jetbrains.kotlin:kotlin-daemon-embeddable", version = "2.4.21" }
 
 # Android Gradle Plugin and tools
-android-gradlePlugin = { module = "com.android.tools.build:gradle", version = "9.5.2" }
-android-tools-apkanalyzer = { module = "com.android.tools.apkparser:apkanalyzer", version = "32.5.2" }
-android-tools-common = { module = "com.android.tools:common", version = "32.5.2" }
-android-tools-sdklib = { module = "com.android.tools:sdklib", version = "32.5.2" }
+android-gradlePlugin = { module = "com.android.tools.build:gradle", version.ref = "agp" }
+android-tools-apkanalyzer = { module = "com.android.tools.apkparser:apkanalyzer", version = "32.5.3" }
+android-tools-common = { module = "com.android.tools:common", version = "32.5.3" }
+android-tools-sdklib = { module = "com.android.tools:sdklib", version = "32.5.3" }
 bundletool = { module = "com.android.tools.build:bundletool", version = "1.18.3" }
 dexlib = { module = "com.android.tools.smali:smali-dexlib2", version = "3.0.10" }
 
@@ -34,8 +38,8 @@ junit-platformLauncher = { module = "org.junit.platform:junit-platform-launcher"
 truth = { module = "com.google.truth:truth", version = "1.4.5" }
 
 [plugins]
-android-application = { id = "com.android.application", version = "9.5.3" }
-android-library = { id = "com.android.library", version = "9.5.2" }
+android-application = { id = "com.android.application", version.ref = "agp" }
+android-library = { id = "com.android.library", version.ref = "agp" }
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version = "2.4.21" }
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version = "2.5.0" }
 pluginPublish = { id = "com.gradle.plugin-publish", version = "2.2.1" }

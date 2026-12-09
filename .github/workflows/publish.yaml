@@ -35,7 +35,7 @@ jobs:
 
       # Same checks as CI, on the commit that carries the tag.
       - name: Build with Gradle
-        run: ./gradlew :ruler:build -Pversion=${{ needs.version.outputs.version }} --no-configuration-cache --no-daemon --stacktrace
+        run: ./gradlew :ruler:build :ruler-diff:build -Pversion=${{ needs.version.outputs.version }} --no-configuration-cache --no-daemon --stacktrace
 
       - name: Analyze the sample app
         run: ./gradlew -p sample check --stacktrace

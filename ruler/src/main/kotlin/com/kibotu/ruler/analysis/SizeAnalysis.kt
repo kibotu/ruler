@@ -91,6 +91,7 @@ class SizeAnalysis(
             keepRadiusFile = mappingFile?.resolveSibling(KeepRadiusParser.FILE_NAME),
             // Without a mapping the app's class names are obfuscated, and comparing them says nothing.
             archiveClasses = if (mappingFile != null) archiveClasses else emptyMap(),
+            proguardAnalysis = config.proguardAnalysis,
         )
 
         val json = JsonReporter().write(report, config.reportDir)

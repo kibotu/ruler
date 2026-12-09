@@ -171,6 +171,15 @@ tasks.register<JavaExec>("previewReport") {
     )
 }
 
+// Rewrites api/report-schema.txt after an intended, additive change to report.json.
+tasks.register<JavaExec>("dumpReportSchema") {
+    group = "ruler"
+    description = "Rewrites api/report-schema.txt from the report model"
+    classpath = sourceSets["test"].runtimeClasspath
+    mainClass = "com.kibotu.ruler.report.ReportSchemaKt"
+    workingDir = projectDir
+}
+
 tasks.withType<Test>().configureEach {
     useJUnitPlatform()
     timeout = Duration.ofMinutes(10)
@@ -192,37 +201,6 @@ publishing {
         pom {
             name = "Ruler"
             description = "Measures the size of your Android app, file by file."
-            url = "https://github.com/kibotu/ruler"
-            inceptionYear = "2021"
-            licenses {
-                license {
-                    name = "The Apache License, Version 2.0"
-                    url = "https://www.apache.org/licenses/LICENSE-2.0.txt"
-                    distribution = "repo"
-                }
-            }
-            developers {
-                developer {
-                    id = "kibotu"
-                    name = "Jan Rabe"
-                    url = "https://github.com/kibotu"
-                }
-            }
-            scm {
-                url = "https://github.com/kibotu/ruler"
-                connection = "scm:git:https://github.com/kibotu/ruler.git"
-                developerConnection = "scm:git:ssh://git@github.com/kibotu/ruler.git"
-            }
         }
-    }
-}
-
-signing {
-    val key = System.getenv("PGP_SIGNING_KEY")
-    val password = System.getenv("PGP_SIGNING_PASSWORD")
-    isRequired = key != null && password != null
-    if (isRequired) {
-        useInMemoryPgpKeys(key, password)
-        sign(publishing.publications)
     }
 }
