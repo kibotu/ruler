@@ -7,7 +7,7 @@
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Roboto','Oxygen','Ubuntu','Cantarell','Helvetica Neue',sans-serif;background:#f5f5f5;padding:20px;line-height:1.6;color:#333}
-.container{max-width:1400px;margin:0 auto;background:#fff;border-radius:8px;box-shadow:0 2px 10px rgba(0,0,0,.1);overflow:hidden}
+.container{max-width:1400px;margin:0 auto;background:#fff;border-radius:8px;box-shadow:0 2px 10px rgba(0,0,0,.1);overflow:hidden;overflow:clip}
 header{background:linear-gradient(135deg,#063773 0%,#0a5aa8 100%);color:#fff;padding:30px}
 header h1{font-size:32px;margin-bottom:10px}
 header p{opacity:.9;font-size:14px}
@@ -282,6 +282,15 @@ body{padding:0}.container{border-radius:0}header{padding:20px 16px}header h1{fon
 /* Grid and flex children shrink below their content, so a long unbroken name ellipsizes instead of widening the page. */
 .summary>*,.pg-tops>*,.chart-grid-3>*,.impact-grid>*,.resources-grid>*,.module-info,.impact-head>span:first-child{min-width:0}
 .impact-head>span:first-child{overflow-wrap:anywhere}
+/* Section links on the ProGuard tab. Sticky, so the tab can be crossed from anywhere in it. */
+.pg-nav{position:sticky;top:0;z-index:5;display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;padding:8px 30px;background:rgba(255,255,255,.94);backdrop-filter:blur(6px);border-bottom:1px solid #e0e0e0}
+.pg-nav a{flex-shrink:0;padding:6px 12px;border-radius:999px;font-size:13px;font-weight:600;color:#555;text-decoration:none;white-space:nowrap;transition:background .15s,color .15s}
+.pg-nav a:hover{background:#f0f6ff;color:#063773}
+.pg-nav a.active{background:#063773;color:#fff}
+.pg-nav .n{margin-left:6px;padding:0 6px;border-radius:8px;background:rgba(0,0,0,.07);font-size:11px}
+.pg-nav a.active .n{background:rgba(255,255,255,.2)}
+#proguard [id]{scroll-margin-top:64px}
+@media(max-width:700px){.pg-nav{padding:8px 16px}}
 [hidden]{display:none!important}
 :focus-visible{outline:2px solid #0a5aa8;outline-offset:2px}
 /* Motion: short, eased and only where something appears. Bars wipe in from their start, opened
@@ -296,7 +305,7 @@ body{padding:0}.container{border-radius:0}header{padding:20px 16px}header h1{fon
 .hbar-track,.reach-bar,.impact-track,.size-bar-fill,.storage-track{animation:wipe .7s cubic-bezier(.2,.8,.2,1) both}
 .owner-bar{animation:rise .7s cubic-bezier(.2,.8,.2,1) both}
 .donut-wrap svg{animation:pop .4s ease-out both}
-@media print{*,*::before,*::after{animation:none!important;transition:none!important}.tabs,.controls,.more-toggle,.ruler-footer .coffee{display:none!important}body{background:#fff;padding:0}.container{box-shadow:none}}
+@media print{*,*::before,*::after{animation:none!important;transition:none!important}.tabs,.controls,.pg-nav,.more-toggle,.ruler-footer .coffee{display:none!important}body{background:#fff;padding:0}.container{box-shadow:none}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
@@ -400,7 +409,14 @@ body{padding:0}.container{border-radius:0}header{padding:20px 16px}header h1{fon
   </div>
 
   <div id="proguard" class="tab-content">
-    <div class="pg-intro"><b>How to read this tab.</b> R8 applies every library’s ProGuard rules to the whole app, so a library
+    <nav class="pg-nav" aria-label="ProGuard sections">
+      <a href="#" data-goto="section" data-target="proguardOverview">Overview</a>
+      <a href="#" data-goto="section" data-target="pgPins">Who pins your code<span class="n" id="navPins"></span></a>
+      <a href="#" data-goto="section" data-target="pgRules">Rules by component<span class="n" id="navRules"></span></a>
+      <a href="#" data-goto="section" data-target="pgFlags">Options, broad keeps, dead rules<span class="n" id="navFlags"></span></a>
+      <a href="#" data-goto="section" data-target="pgGlossary">Glossary</a>
+    </nav>
+    <div class="pg-intro" id="proguardOverview"><b>How to read this tab.</b> R8 applies every library’s ProGuard rules to the whole app, so a library
       can keep code it does not own. Each card says who is <b>overstepping</b> (rules reaching other components), who ships <b>bad rules</b>
       (app-wide switches, broad keeps), and what is <b>cleanup</b> (dead or covered rules), with the install size where R8 and the
       APK allow it and a count where they do not. <a href="#" data-goto="gloss" data-key="badges">Glossary</a></div>
@@ -412,7 +428,7 @@ body{padding:0}.container{border-radius:0}header{padding:20px 16px}header h1{fon
         <button type="button" class="filter-chip active" data-filter="external" aria-pressed="true">External</button>
       </div>
     </div>
-    <div class="section-block alt">
+    <div class="section-block alt" id="pgPins">
       <h2 class="section-title">🔗 Who pins your code</h2>
       <p class="section-subtitle">Kept code counts towards the component that owns it, not the one whose rules keep it. Ranked by what only a component’s rules keep: the most that dropping them can save.</p>
       <div id="proguardAnatomy"></div>
@@ -420,17 +436,17 @@ body{padding:0}.container{border-radius:0}header{padding:20px 16px}header h1{fon
       <div id="proguardCross"></div>
       <div id="proguardTeams"></div>
     </div>
-    <div class="section-block">
+    <div class="section-block" id="pgRules">
       <h2 class="section-title">📦 Rules by component</h2>
       <p class="section-subtitle">Components that ship ProGuard/R8 rules, or that other components’ rules reach. Those reaching into others come first. Click a card to open it.</p>
       <div id="proguardComponents"></div>
     </div>
-    <div class="section-block alt">
+    <div class="section-block alt" id="pgFlags">
       <h2 class="section-title">🚩 Global options, broad keeps and dead rules</h2>
       <p class="section-subtitle">App-wide switches first: library authors are asked not to ship them. Dead rules match nothing in this build, so they are cleanup, not risk. Click a card to open its rules, a badge to jump to the line. <a href="#" data-goto="gloss" data-key="badges">What do the badges mean?</a></p>
       <div id="proguardFlags"></div>
     </div>
-    <div class="section-block">
+    <div class="section-block" id="pgGlossary">
       <h2 class="section-title pg-title-toggle collapsible" data-collapse="#proguardExplainer" data-tip="Show or hide the glossary">📚 Glossary: badges, rules and where they come from <span class="expand-icon toggle-icon">&#9660;</span></h2>
       <div class="pg-explainer collapsed" id="proguardExplainer"></div>
     </div>
@@ -1068,6 +1084,13 @@ function goTo(el){
   }else if(kind==='line'){
     var file=el.closest('.pg-file');
     target=file&&file.querySelector('.pg-line[data-scope="'+el.dataset.scope+'"]');
+  }else if(kind==='section'){
+    var sec=document.getElementById(el.dataset.target);
+    if(!sec)return false;
+    var gl=sec.querySelector('.pg-explainer.collapsed');
+    if(gl){gl.classList.remove('collapsed');sec.querySelector('.toggle-icon').classList.add('open');}
+    sec.scrollIntoView({behavior:'smooth',block:'start'});
+    return true;
   }else if(kind==='block'){
     target=document.getElementById(el.dataset.target);
   }
@@ -1645,7 +1668,31 @@ function renderProguardTab(){
 
   renderProguardFlags(issues);
   renderProguardExplainer();
+  var count=function(id,n){document.getElementById(id).textContent=n?fmtInt(n):'';};
+  count('navPins',all.length);
+  count('navRules',comps.length);
+  count('navFlags',issues.length);
 }
+
+// The link of the section in view is marked, so the bar also says where you are: the last section
+// whose top has passed under the bar.
+(function(){
+  var links=[].slice.call(document.querySelectorAll('.pg-nav a')),queued=false;
+  function mark(){
+    queued=false;
+    if(!document.getElementById('proguard').classList.contains('active'))return;
+    var line=document.querySelector('.pg-nav').getBoundingClientRect().bottom+24,current=links[0];
+    links.forEach(function(a){
+      var el=document.getElementById(a.dataset.target);
+      if(el&&el.offsetParent&&el.getBoundingClientRect().top<=line)current=a;
+    });
+    links.forEach(function(a){a.classList.toggle('active',a===current);});
+  }
+  function queue(){if(!queued){queued=true;requestAnimationFrame(mark);}}
+  window.addEventListener('scroll',queue,{passive:true});
+  window.addEventListener('resize',queue);
+  document.getElementById('tabProguard').addEventListener('click',queue);
+})();
 
 // The pinned total in the three parts the Internal and External toggles show: within internal,
 // within external, and between the two, which only both toggles together include. They add up.

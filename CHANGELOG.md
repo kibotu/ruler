@@ -13,6 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   panel (which used to stop at 8) and a component's files (the first 50 show). A card under "Global options, broad
   keeps and dead rules" opens that component's rules. Insights bars and treemap cells open the component in
   Breakdown, and Ownership bars open the owner.
+- The ProGuard tab has a sticky row of links to its sections (overview, who pins your code, rules by component,
+  options and dead rules, glossary), with counts, and marks the section in view.
 - Tooltips: all of them show at once, wrap instead of running off the screen, and show for keyboard focus too.
   Everything clickable can be reached by keyboard. The open tab is kept in the address (`report.html#tab=proguard`).
 - Short motion where something appears (bars, opened cards, tabs). It is off when the system asks for reduced motion.

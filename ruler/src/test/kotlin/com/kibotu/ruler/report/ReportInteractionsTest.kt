@@ -42,6 +42,9 @@ class ReportInteractionsTest {
         assertThat(value("pinnerButton")).isEqualTo("Show 2 more")
         assertThat(value("pinnerExpanded")).isEqualTo("visible Show fewer")
         assertThat(value("pinnerCollapsed")).isEqualTo("hidden Show 2 more")
+        // The section links count what each section lists, and the glossary link opens the glossary.
+        assertThat(value("navCounts")).isEqualTo("5 7 1")
+        assertThat(value("navGlossary")).isEqualTo("open")
         // A card under "Global options, broad keeps and dead rules" opens that component's rules.
         assertThat(value("flagCardOpens")).isEqualTo(DEAD)
         // A bar in Insights opens its component in Breakdown.
@@ -106,6 +109,9 @@ class ReportInteractionsTest {
             out.pinnerButton=more.textContent;
             more.click(); out.pinnerExpanded=state(more);
             more.click(); out.pinnerCollapsed=state(more);
+            out.navCounts=['navPins','navRules','navFlags'].map(function(i){return document.getElementById(i).textContent;}).join(' ');
+            ${'$'}('.pg-nav a[data-target="pgGlossary"]').click();
+            out.navGlossary=${'$'}('#proguardExplainer').classList.contains('collapsed')?'closed':'open';
             ${'$'}('#proguardFlags .module-header').click();
             var open=${'$'}('#proguardComponents .rule-card .module-details.open');
             out.flagCardOpens=open?open.closest('.rule-card').dataset.comp:'';
