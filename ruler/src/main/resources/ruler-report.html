@@ -1600,7 +1600,14 @@ function renderProguardTab(){
   var deadComps=withRules.filter(function(c){return deadRules(c)>0;}).length;
   var issues=withRules.filter(function(c){return flagsOf(c.proguardRules).length||deadRules(c);});
   var reclaim=all.reduce(function(s,e){return s+e.only;},0);
-  var reclaimInt=all.filter(function(e){return sourceIsInternal(e.name);}).reduce(function(s,e){return s+e.only;},0);
+  // The total split the way the filters split it: a pin counts when both its ends are on, so the
+  // pins between an internal and an external component only show with both. Rule owner first.
+  var pairs={ii:0,ee:0,ie:0,ei:0};
+  shown.forEach(function(c){
+    visibleImpacts(c.proguardReach).forEach(function(i){
+      pairs[(sourceIsInternal(i.source)?'i':'e')+(isInternal(c)?'i':'e')]+=i.onlyTheirs.bytes;
+    });
+  });
   var internal=shown.filter(isInternal);
   var internalWith=withRules.filter(isInternal).length;
   var card=function(cls,title,value,label,sub,valueCls,tip,target){
@@ -1613,7 +1620,7 @@ function renderProguardTab(){
       reclaim?shareText(reclaim,report.installSize)+' of install size that R8 keeps only because of another component\u2019s rules'+
         (report.proguardVerifiedByR8?', by R8\u2019s account':', at most')
         :'Nothing is kept only because of another component\u2019s rules',
-      reclaim?'External '+formatBytes(reclaim-reclaimInt)+' \u00b7 Internal '+formatBytes(reclaimInt):'',
+      reclaim?pinSplit(pairs):'',
       '','','proguardTops')+
     card(dead?'warn':'ok','Dead rules',dead,
       dead?'rules that match nothing in this build':'Every rule matches something',
@@ -1638,6 +1645,18 @@ function renderProguardTab(){
 
   renderProguardFlags(issues);
   renderProguardExplainer();
+}
+
+// The pinned total in the three parts the Internal and External toggles show: within internal,
+// within external, and between the two, which only both toggles together include. They add up.
+function pinSplit(p){
+  var across=p.ie+p.ei,parts=[];
+  if(proguardFilters.internal)parts.push('<span data-tip="Internal rules keeping internal code. What Internal alone shows.">Within internal '+formatBytes(p.ii)+'</span>');
+  if(proguardFilters.external)parts.push('<span data-tip="External rules keeping external code. What External alone shows.">Within external '+formatBytes(p.ee)+'</span>');
+  if(proguardFilters.internal&&proguardFilters.external)parts.push('<span data-tip="'+esc('Pins between an internal and an external component, so only counted with both on.\nExternal rules keeping internal code: '+formatBytes(p.ei)+
+    '\nInternal rules keeping external code: '+formatBytes(p.ie))+'">Between the two '+formatBytes(across)+'</span>');
+  else parts.push('<span>Pins between internal and external need both toggles on</span>');
+  return parts.join(' \u00b7 ');
 }
 
 // How much of the code R8 is told to keep, and whose rules say so. Components with no rules still

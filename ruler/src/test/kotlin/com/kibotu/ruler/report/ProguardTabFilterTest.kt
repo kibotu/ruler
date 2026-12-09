@@ -47,6 +47,8 @@ class ProguardTabFilterTest {
         assertThat(both.sources[EXT_TARGET]).containsExactly(EXT_RULES, INT_RULES, INT_EXT)
         assertThat(both.summary["Ship rules"]).isEqualTo("4")
         assertThat(both.summary["Pinned by other components"]).isEqualTo("460 B")
+        // The total splits into what each toggle shows alone, plus the pins between the two kinds, and adds up.
+        assertThat(both.pinSplit).isEqualTo("Within internal 200 B · Within external 100 B · Between the two 160 B")
         assertThat(both.flagged).containsExactly(APP_LIB, INT_RULES, EXT_RULES)
         assertThat(both.cross).containsExactly(INT_RULES, EXT_RULES, INT_EXT).inOrder()
 
@@ -56,6 +58,7 @@ class ProguardTabFilterTest {
         assertThat(internal.sources[APP_LIB]).containsExactly(INT_RULES)
         assertThat(internal.summary["Ship rules"]).isEqualTo("3")
         assertThat(internal.summary["Pinned by other components"]).isEqualTo("200 B")
+        assertThat(internal.pinSplit).startsWith("Within internal 200 B")
         assertThat(internal.flagged).containsExactly(APP_LIB, INT_RULES)
         assertThat(internal.cross).containsExactly(INT_RULES)
         assertThat(internal.tops).doesNotContain(EXT_RULES)
@@ -67,6 +70,7 @@ class ProguardTabFilterTest {
         assertThat(external.sources[EXT_TARGET]).containsExactly(EXT_RULES)
         assertThat(external.summary["Ship rules"]).isEqualTo("1")
         assertThat(external.summary["Pinned by other components"]).isEqualTo("100 B")
+        assertThat(external.pinSplit).startsWith("Within external 100 B")
         assertThat(external.flagged).containsExactly(EXT_RULES)
         assertThat(external.cross).containsExactly(EXT_RULES)
         assertNothingOf(external, APP_LIB, INT_RULES, INT_EXT)
@@ -97,6 +101,8 @@ class ProguardTabFilterTest {
         /** The rule owners each card lists under "Kept by rules of other components". */
         val sources: Map<String, List<String>>,
         val summary: Map<String, String>,
+        /** The line under the pinned total that splits it by the kinds of both ends. */
+        val pinSplit: String,
         val tops: List<String>,
         val flagged: List<String>,
         val cross: List<String>,
@@ -114,6 +120,7 @@ class ProguardTabFilterTest {
         cards = strings("cards"),
         sources = getValue("sources").jsonObject.mapValues { (_, v) -> v.jsonArray.map { it.jsonPrimitive.content } },
         summary = getValue("summary").jsonObject.mapValues { (_, v) -> v.jsonPrimitive.content },
+        pinSplit = getValue("pinSplit").jsonPrimitive.content,
         tops = strings("tops"),
         flagged = strings("flagged"),
         cross = strings("cross"),
@@ -209,6 +216,7 @@ class ProguardTabFilterTest {
               out.push({label:label,
                 cards:[].map.call(document.querySelectorAll('#proguardComponents .rule-card'),function(c){return c.dataset.comp;}),
                 sources:sources,summary:summary,
+                pinSplit:((document.querySelector('#proguardSummary .summary-card .sub')||{}).textContent||'').trim(),
                 tops:texts('#proguardTops .top-name .nm'),
                 flagged:texts('#proguardFlags .module-name-row'),
                 cross:texts('#proguardCross .impact-head > span:first-child > span[data-goto="card"]'),
