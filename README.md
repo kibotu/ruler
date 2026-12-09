@@ -192,19 +192,81 @@ ruler {
 Features
 --------
 
+### Size and ownership
+
  * **Per-file breakdown.** Download size and install size for every class, resource, asset,
-   and native library.
- * **Attribution.** Each file is assigned to its Gradle module or Maven dependency.
- * **Ownership.** Map modules, dependencies, and files to teams with a YAML file.
- * **ProGuard rules.** See which rules your dependencies ship, which ones reach beyond their
-   own library, and whose rules touch whose code.
- * **De-obfuscation.** R8, ProGuard, and DexGuard mapping files are applied automatically.
- * **Dynamic features.** Each dynamic feature module is reported separately.
- * **Native deep-dive.** Optional [Bloaty][bloaty] integration reports native size per
-   compile unit.
+   and native library, attributed to the Gradle module or Maven dependency that produced it.
+ * **Ownership.** Map modules, dependencies, and files to teams with a YAML file, then see
+   size per team.
  * **Size limits.** Fail the build when download or install size exceeds a threshold.
- * **HTML report.** Treemap, top-20 lists, and owner breakdown in one offline file.
- * **Cacheable.** The task is a `@CacheableTask` and supports the configuration cache.
+ * **`ruler-diff`.** Compare two `report.json` files: totals, components and owners that moved,
+   ProGuard rules that came or went.
+ * **De-obfuscation.** R8, ProGuard, and DexGuard mapping files are applied automatically.
+ * **Dynamic features and native code.** Each dynamic feature is reported separately, and
+   optional [Bloaty][bloaty] integration reports native size per compile unit.
+ * **One offline file.** Treemap, top-20 lists, and owner breakdown in a single `report.html`
+   that works on a phone and prints. `report.json` only grows, so tooling can rely on it.
+ * **Cacheable.** A `@CacheableTask` that supports the configuration cache.
+
+### ProGuard map
+
+The ProGuard tab answers one question: *whose keep rules stop R8 from shrinking my app?* It
+needs no setup. If R8 wrote `configanalyzer.html` next to `mapping.txt` (AGP 9), the numbers
+come from R8 itself; otherwise Ruler matches the rules by name.
+
+Ordered by what it gives you, and how fast.
+
+**Read in a minute: where the size goes, and what to do**
+
+ * **Summary cards.** Install size pinned only by other components' rules (with its share of
+   the app, split internal/external), dead rules, and how many components ship rules.
+ * **Who pins your code.** Ranks the pairs "library A's rules keep library B's classes" by the
+   install size they hold. This is the top list for a team lead: the biggest wins are first.
+ * **Teams panel.** The same ranking by owning team, so a finding goes to someone with a name.
+ * **A verdict on every component.** Each card says what its rules cost in plain words and ends
+   with an action: **Overstepping**, **Bad rules**, **Cleanup**, or **Nothing to fix**. External
+   libraries are told to upgrade, report, or `ignoreFrom(...)` (coordinate filled in); internal
+   ones name the owning team.
+ * **Needs a look.** Global switches (`-dontshrink`, `-dontoptimize`, `-dontobfuscate`) and
+   broad keeps, worst first. One of these can undo shrinking for the whole app.
+
+**Fix it: findings an app dev can act on in the code**
+
+ * **Cross-dependency rules.** Rules proven to keep classes of another component, with the
+   target and the size, plus the remedy (keep only the entry point, or `ignoreFrom`).
+ * **Dead and covered rules.** Rules that match nothing, or that another rule already covers
+   (it names which rule, file, and line). These are safe deletions.
+ * **Member-only rules.** `-keepclassmembers` is no longer read as "does nothing": it shows how
+   many fields and methods it pins, and in how many classes.
+ * **The rule file, annotated.** Each rule in its original file and line, colour coded by what
+   it asks of you, with what it forbids R8 to do in the tooltip.
+ * **Generated rules.** Classes kept by AGP defaults and generated rules are named as such, so
+   they are not blamed on a library.
+ * **Project modules.** Rules declared in your own build files are read too, with the same flags.
+
+**Check it: confidence in the numbers**
+
+ * **Keep bar.** The app's code split into kept by its own rules, kept by others, kept together,
+   and not kept by a rule.
+ * **"In the app".** How many of a library's classes survived R8, and how many were removed,
+   merged, or inlined.
+ * **Verified by R8.** The tab says whether the numbers come from R8's report or from name
+   matching, and `proguardVerifiedByR8` carries it into the JSON.
+
+**Work in it: navigation and reading aids**
+
+ * **Internal/External toggle** that applies to the whole tab, so the pieces add up.
+ * **Clickable badges and cards** that jump to the component, the rule line, or the glossary;
+   every "+N more" expands in place.
+ * **Sticky section links** with counts, and a tab address you can share
+   (`report.html#tab=proguard`).
+ * **"How to read this tab" and a glossary** for people new to R8 rules.
+ * **Opt out.** `proguardAnalysis.set(false)` drops the tab and reads no rule files.
+
+**In your pipeline**
+
+ * `proguardRules`, `proguardReach`, and `classSurvival` in `report.json`, plus a `jq` recipe that
+   lists cross-dependency and dead rules by owner (see [Telling the right team](#telling-the-right-team)).
 
 
 Reports
