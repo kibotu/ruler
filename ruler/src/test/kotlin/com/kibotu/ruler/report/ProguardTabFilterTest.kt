@@ -35,7 +35,7 @@ class ProguardTabFilterTest {
     lateinit var tempDir: File
 
     @Test
-    fun `the toggles filter every part of the tab, as rule owners and as the code they reach`() {
+    fun `the toggles pick whose rules count, and the pinned totals add up`() {
         val all = run()
         assertWithMessage("The page threw while toggling").that(all.flatMap { it.errors }).isEmpty()
         val states = all.associateBy { it.label }
@@ -48,19 +48,21 @@ class ProguardTabFilterTest {
         assertThat(both.summary["Ship rules"]).isEqualTo("4")
         assertThat(both.summary["Pinned by other components"]).isEqualTo("460 B")
         // The total splits into what each toggle shows alone, plus the pins between the two kinds, and adds up.
-        assertThat(both.pinSplit).isEqualTo("Within internal 200 B · Within external 100 B · Between the two 160 B")
+        // Split by whose rules: each part is what that toggle shows alone, so Internal + External = both.
+        assertThat(both.pinSplit).isEqualTo("Internal rules 260 B · External rules 200 B")
         assertThat(both.flagged).containsExactly(APP_LIB, INT_RULES, EXT_RULES)
         assertThat(both.cross).containsExactly(INT_RULES, EXT_RULES, INT_EXT).inOrder()
 
-        // Internal only: no external component as a card, as an owner of rules, in a list or a total.
+        // Internal only: what internal components' rules pin, in internal and external code alike. No
+        // external component as a card or as an owner of rules.
         val internal = states.getValue("internal only")
         assertThat(internal.cards).containsExactly(APP_LIB, INT_RULES, INT_EXT)
         assertThat(internal.sources[APP_LIB]).containsExactly(INT_RULES)
         assertThat(internal.summary["Ship rules"]).isEqualTo("3")
-        assertThat(internal.summary["Pinned by other components"]).isEqualTo("200 B")
-        assertThat(internal.pinSplit).startsWith("Within internal 200 B")
+        assertThat(internal.summary["Pinned by other components"]).isEqualTo("260 B")
+        assertThat(internal.pinSplit).isEqualTo("On internal code 200 B · On external code 60 B")
         assertThat(internal.flagged).containsExactly(APP_LIB, INT_RULES)
-        assertThat(internal.cross).containsExactly(INT_RULES)
+        assertThat(internal.cross).containsExactly(INT_RULES, INT_EXT).inOrder()
         assertThat(internal.tops).doesNotContain(EXT_RULES)
         assertNothingOf(internal, EXT_RULES, EXT_TARGET)
 
@@ -69,8 +71,8 @@ class ProguardTabFilterTest {
         assertThat(external.cards).containsExactly(EXT_RULES, EXT_TARGET)
         assertThat(external.sources[EXT_TARGET]).containsExactly(EXT_RULES)
         assertThat(external.summary["Ship rules"]).isEqualTo("1")
-        assertThat(external.summary["Pinned by other components"]).isEqualTo("100 B")
-        assertThat(external.pinSplit).startsWith("Within external 100 B")
+        assertThat(external.summary["Pinned by other components"]).isEqualTo("200 B")
+        assertThat(external.pinSplit).isEqualTo("On internal code 100 B · On external code 100 B")
         assertThat(external.flagged).containsExactly(EXT_RULES)
         assertThat(external.cross).containsExactly(EXT_RULES)
         assertNothingOf(external, APP_LIB, INT_RULES, INT_EXT)

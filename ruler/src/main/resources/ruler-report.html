@@ -203,6 +203,7 @@ select{padding:10px 15px;border:1px solid #ddd;border-radius:4px;font-size:14px;
 .reach-bar>div{min-width:2px}
 .reach-own{background:#063773}
 .reach-others{background:#f39c12}
+.reach-shared{background:#f8c471}
 .reach-legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:8px;font-size:12px;color:#555}
 .reach-legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
 .reach-legend .none{background:#e8eaf0}
@@ -1610,12 +1611,12 @@ var culpritCost={};
 function renderProguardTab(){
   compByName={};
   report.components.forEach(function(c){compByName[c.name]=c;});
-  // One rule for the whole tab: a component counts when its kind (Internal or External) is on, as a
-  // rule owner and as the code those rules reach. A pair of the two shows only when both are on.
-  // The summary, the top lists, the panels and every card read from the same two sets below.
+  // The toggles pick whose rules count: Internal is what internal components' rules pin, wherever
+  // that code lives, so Internal and External add up to both. The cards are components, so they
+  // follow their own kind. The keep bar is about code, and always shows the whole app.
   var shown=report.components.filter(function(c){return isInternal(c)?proguardFilters.internal:proguardFilters.external;});
   var withRules=shown.filter(hasProguardRules);
-  var all=culpritsOf(shown).filter(function(e){return sourceVisible(e.name);});
+  var all=culpritsOf(report.components).filter(function(e){return sourceVisible(e.name);});
   culpritCost={};
   all.forEach(function(e){culpritCost[e.name]=e;});
   var dead=withRules.reduce(function(s,c){return s+deadRules(c);},0);
@@ -1623,10 +1624,9 @@ function renderProguardTab(){
   var deadComps=withRules.filter(function(c){return deadRules(c)>0;}).length;
   var issues=withRules.filter(function(c){return flagsOf(c.proguardRules).length||deadRules(c);});
   var reclaim=all.reduce(function(s,e){return s+e.only;},0);
-  // The total split the way the filters split it: a pin counts when both its ends are on, so the
-  // pins between an internal and an external component only show with both. Rule owner first.
+  // The total by whose rules pin (first letter) and whose code is pinned (second).
   var pairs={ii:0,ee:0,ie:0,ei:0};
-  shown.forEach(function(c){
+  report.components.forEach(function(c){
     visibleImpacts(c.proguardReach).forEach(function(i){
       pairs[(sourceIsInternal(i.source)?'i':'e')+(isInternal(c)?'i':'e')]+=i.onlyTheirs.bytes;
     });
@@ -1640,9 +1640,9 @@ function renderProguardTab(){
   renderTops(all,issues);
   document.getElementById('proguardSummary').innerHTML=
     card(reclaim?'warn':'ok','Pinned by other components',formatBytes(reclaim),
-      reclaim?shareText(reclaim,report.installSize)+' of install size that R8 keeps only because of another component\u2019s rules'+
-        (report.proguardVerifiedByR8?', by R8\u2019s account':', at most')
-        :'Nothing is kept only because of another component\u2019s rules',
+      reclaim?shareText(reclaim,report.installSize)+' of install size that one '+pinnerKind()+'component\u2019s rules alone keep in another: drop those rules and R8 may remove it'+
+        (report.proguardVerifiedByR8?'':' (at most)')
+        :'No '+pinnerKind()+'component\u2019s rules alone keep code of another component',
       reclaim?pinSplit(pairs):'',
       '','','proguardTops')+
     card(dead?'warn':'ok','Dead rules',dead,
@@ -1652,7 +1652,7 @@ function renderProguardTab(){
     card('','Ship rules',withRules.length,'of '+shown.length+' components',
       internal.length?'Internal '+internalWith+' of '+internal.length+' \u00b7 External '+(withRules.length-internalWith)+' of '+(shown.length-internal.length):'','','','proguardComponents');
 
-  renderAnatomy(shown);
+  renderAnatomy(report.components);
   renderCrossPanel(all);
   renderTeamsPanel(all);
 
@@ -1696,14 +1696,20 @@ function renderProguardTab(){
 
 // The pinned total in the three parts the Internal and External toggles show: within internal,
 // within external, and between the two, which only both toggles together include. They add up.
+function pinnerKind(){
+  return proguardFilters.internal===proguardFilters.external?'':proguardFilters.internal?'internal ':'external ';
+}
+// The pinned total in parts that add up to it. With both toggles on, by whose rules, which is what
+// each toggle shows alone. With one on, by whose code those rules keep.
 function pinSplit(p){
-  var across=p.ie+p.ei,parts=[];
-  if(proguardFilters.internal)parts.push('<span data-tip="Internal rules keeping internal code. What Internal alone shows.">Within internal '+formatBytes(p.ii)+'</span>');
-  if(proguardFilters.external)parts.push('<span data-tip="External rules keeping external code. What External alone shows.">Within external '+formatBytes(p.ee)+'</span>');
-  if(proguardFilters.internal&&proguardFilters.external)parts.push('<span data-tip="'+esc('Pins between an internal and an external component, so only counted with both on.\nExternal rules keeping internal code: '+formatBytes(p.ei)+
-    '\nInternal rules keeping external code: '+formatBytes(p.ie))+'">Between the two '+formatBytes(across)+'</span>');
-  else parts.push('<span>Pins between internal and external need both toggles on</span>');
-  return parts.join(' \u00b7 ');
+  var span=function(tip,text,n){return '<span '+tipAttr(tip)+'>'+text+' '+formatBytes(n)+'</span>';};
+  if(proguardFilters.internal&&proguardFilters.external)return [
+    span('Pinned by internal components\u2019 rules. What Internal alone shows.\nOn internal code '+formatBytes(p.ii)+' \u00b7 on external code '+formatBytes(p.ie),'Internal rules',p.ii+p.ie),
+    span('Pinned by external components\u2019 rules. What External alone shows.\nOn internal code '+formatBytes(p.ei)+' \u00b7 on external code '+formatBytes(p.ee),'External rules',p.ei+p.ee)
+  ].join(' \u00b7 ');
+  var by=proguardFilters.internal?'i':'e';
+  return [span('Code of internal components these rules keep.','On internal code',p[by+'i']),
+    span('Code of external libraries these rules keep.','On external code',p[by+'e'])].join(' \u00b7 ');
 }
 
 // How much of the code R8 is told to keep, and whose rules say so. Components with no rules still
@@ -1715,14 +1721,24 @@ function renderAnatomy(comps){
   if(!total){el.innerHTML='';return;}
   var own=sum(function(r){return r.ownKept.bytes;});
   var others=sum(function(r){return r.othersKept.bytes;});
+  // Kept only by other components' rules splits into what one of them keeps alone, which is the
+  // pinned total above with both toggles on, and what several keep together, which dropping any
+  // single component's rules would not free.
+  var alone=sum(function(r){return r.affectedBy.reduce(function(s,i){return s+i.onlyTheirs.bytes;},0);});
+  var together=Math.max(0,others-alone),rest=Math.max(0,total-own-others);
   var pct=function(n){return n/total*100;};
-  el.innerHTML='<div class="reach-bar" data-tip="Install size of the classes, by the rules that keep them">'+
+  // Bytes only: a share of classes next to the card's share of install size would give one number two percentages.
+  var part=function(cls,tip,label,n){return '<span '+tipAttr(tip+'\n'+shareText(n,total)+' of the app\u2019s classes.')+'><i class="'+cls+'"></i>'+label+' '+formatBytes(n)+'</span>';};
+  el.innerHTML='<div class="reach-title">Whole app <span style="font-weight:400;text-transform:none;letter-spacing:0">\u00b7 '+formatBytes(total)+' of classes, whatever the toggles</span></div>'+
+    '<div class="reach-bar" data-tip="Install size of the app\u2019s classes, by the rules that keep them">'+
     '<div class="reach-own" style="width:'+pct(own)+'%"></div>'+
-    '<div class="reach-others" style="width:'+pct(others)+'%"></div></div>'+
+    '<div class="reach-others" style="width:'+pct(alone)+'%"></div>'+
+    '<div class="reach-shared" style="width:'+pct(together)+'%"></div></div>'+
     '<div class="reach-legend">'+
-    '<span data-tip="Classes a keep rule of the component that owns them keeps whole. See Keeps, pins and 0 B in the glossary."><i class="reach-own"></i>Kept by its own component\u2019s rules '+formatBytes(own)+' ('+shareText(own,total)+')</span>'+
-    '<span data-tip="Classes that only a rule of another component keeps whole: drop those rules and R8 may remove or shrink them."><i class="reach-others"></i>Kept by other components\u2019 rules '+formatBytes(others)+' ('+shareText(others,total)+')</span>'+
-    '<span data-tip="'+esc(NOT_KEPT)+'"><i class="none"></i>Not kept by a rule '+formatBytes(total-own-others)+' ('+shareText(total-own-others,total)+')</span></div>';
+    part('reach-own','Classes a keep rule of the component that owns them keeps whole. See Keeps, pins and 0 B in the glossary.','Kept by their own component\u2019s rules',own)+
+    part('reach-others','Classes that one other component\u2019s rules alone keep. Drop those rules and R8 may remove them. This is the pinned total above.','Kept by one other component alone',alone)+
+    part('reach-shared','Classes that rules of two or more other components keep, and none of their own. Only dropping all of those rules frees them.','Kept by several others together',together)+
+    part('none',NOT_KEPT,'Not kept by a rule',rest)+'</div>';
 }
 
 // Three short lists the numbers above point at. Pinners are split by who can act: an external
@@ -1841,7 +1857,6 @@ function renderRuleCard(component,i){
   var rules=component.proguardRules||[];
   var flags=flagsOf(rules);
   var cost=culpritCost[component.name];
-  // Only while the component it reaches is on screen: the filter can hide the other end, and then there is no cost to show.
   var cross=cost?crossRules(component):0;
   var outside=outsideRules(component);
   var reach=component.proguardReach;

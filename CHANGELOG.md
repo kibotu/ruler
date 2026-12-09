@@ -25,9 +25,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Owner and Internal badges outside Breakdown changed Breakdown's filter without showing it. An owner badge now
   switches to Breakdown with that filter. An Internal badge outside Breakdown is only a label.
 - Ownership went back to the first owner each time the tab was opened.
-- "Pinned by other components" did not add up across the Internal and External toggles. A pin counts only when both
-  its ends are on, so pins between an internal and an external component show only with both. The line under the
-  total now splits it the same way (within internal, within external, between the two), so the parts add up.
+- "Pinned by other components" did not add up across the Internal and External toggles, and the keep bar showed a
+  bigger "kept by others" next to it. The toggles now pick whose rules count (Internal is what internal components'
+  rules pin, in any code), so Internal and External add up to the total, and the line under it splits it the same way.
+  The keep bar always covers the whole app and splits "kept by others" into what one component keeps alone (the
+  pinned total) and what several keep together.
 - The resource donuts drew nothing when a single type held everything.
 - A dead or covered badge jumped to the badge in the file header, not to the rule line.
 - Durations like "1m 60s", "0s" for apps that download in under a second, and "1 classes".
