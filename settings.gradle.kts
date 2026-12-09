@@ -16,3 +16,4 @@ dependencyResolutionManagement {
 rootProject.name = "ruler"
 
 include(":ruler")
+include(":ruler-diff")

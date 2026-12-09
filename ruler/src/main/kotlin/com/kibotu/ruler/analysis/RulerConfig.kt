@@ -16,4 +16,6 @@ data class RulerConfig(
     val defaultOwner: String,
     val omitFileBreakdown: Boolean,
     val verificationConfig: VerificationConfig,
+    /** Whether to analyse ProGuard rules. Off, the report carries no ProGuard data. */
+    val proguardAnalysis: Boolean = true,
 )

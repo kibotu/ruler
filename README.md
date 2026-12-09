@@ -11,7 +11,7 @@ A Gradle plugin that measures the size of your Android app, file by file.
 [![Maven Central Version](https://img.shields.io/maven-central/v/net.kibotu/ruler)](https://central.sonatype.com/artifact/net.kibotu/ruler)
 [![Gradle Plugin Portal](https://img.shields.io/gradle-plugin-portal/v/net.kibotu.ruler)](https://plugins.gradle.org/plugin/net.kibotu.ruler)
 [![](https://jitpack.io/v/kibotu/ruler.svg)](https://jitpack.io/#kibotu/ruler)
-[![AGP 9.5.2](https://img.shields.io/badge/AGP-9.5.2-blue?logo=android)](https://developer.android.com/build/releases/agp-9-5-0-release-notes)
+[![AGP 9.0.1+](https://img.shields.io/badge/AGP-9.0.1%2B-blue?logo=android)](https://developer.android.com/build/releases/agp-9-5-0-release-notes)
 
 Ruler builds your app bundle, splits it for one device, and reads every entry in the
 resulting APKs. It attributes each class, resource, asset, and native library to the Gradle
@@ -119,8 +119,9 @@ tasks.configureEach {
 }
 ```
 
-Requires JDK 21+. Built and tested against Gradle 9.9.2 and Android Gradle Plugin 9.5.2. Older AGP
-versions are not tested, so if you run one and it works (or doesn't), please open an issue.
+Requires JDK 21+. Built against Gradle 9.9.2 and Android Gradle plugin 9.5.3, and CI also builds
+the sample with 9.0.1, the oldest AGP we test. Ruler warns once on anything older and carries on. If
+you run one and it works (or doesn't), please open an issue.
 
 ### What the numbers mean
 
@@ -160,6 +161,9 @@ ruler {
         layout.projectDirectory.file("libs/arm64-v8a/libfoo.so"),
     ))
 
+    // Skip the ProGuard rules: no tab, no rule files read.
+    proguardAnalysis.set(false)
+
     // Fail the build above these sizes, in bytes.
     verification {
         downloadSizeThreshold = 15 * 1000 * 1000
@@ -178,6 +182,7 @@ ruler {
 | `defaultOwner` | `String` | none | Owner for names that no entry matches. |
 | `staticDependenciesFile` | `RegularFile` | none | JSON file of manual attribution rules. |
 | `omitFileBreakdown` | `Boolean` | `false` | Omit the file lists from both reports. |
+| `proguardAnalysis` | `Boolean` | `true` | Read the ProGuard rules that dependencies ship. Off, the report has no ProGuard tab or keys, and the task reads no rule files. |
 | `unstrippedNativeFiles` | `List<RegularFile>` | empty | Unstripped `.so` files for Bloaty. |
 | `bloatyPath` | `String` | first `bloaty` on the `PATH` | Path to the Bloaty executable. |
 | `verification.downloadSizeThreshold` | `Long` | unlimited | Maximum download size in bytes. |
@@ -217,7 +222,10 @@ app/build/reports/ruler/release/
 treemap, a component table, size distributions by file type, top-20 lists, per-owner totals,
 and, when a dependency ships rules, a [ProGuard tab](#proguard-rules).
 
-`report.json` is the machine-readable form:
+`report.json` is the machine-readable form, and it only grows. New releases add fields, and none
+removes, renames or retypes one, nor changes what one means. A test compares the model with
+[`ruler/api/report-schema.txt`](ruler/api/report-schema.txt), so every addition shows up in a diff.
+Read it with a parser that ignores keys it doesn't know.
 
 ```json
 {
@@ -295,6 +303,9 @@ You get two views:
    * **Global options.** `-dontobfuscate`, `-dontoptimize`, and friends, attributed to the
      library that sets them.
 
+Don't want it? `proguardAnalysis.set(false)` leaves the rules alone: the task reads no rule files, and
+the report has no ProGuard tab and no ProGuard keys.
+
 Good to know:
 
  * Without R8's `configanalyzer.html` (AGP 9 with R8), reach matches class names only, so treat
@@ -309,6 +320,54 @@ Good to know:
    through `configanalyzer.html`, which names the file each rule came from.
  * Otherwise rules are reported from the classpath. The merged configuration R8 actually ran with is
    `outputs/mapping/<variant>/configuration.txt`.
+
+
+### Telling the right team
+
+Ruler doesn't send anyone a message. It puts what's needed in `report.json`, so your CI can decide
+who hears what. Each flag sits under the component that ships the rule, and that component has an
+`owner`. This lists the rules that reach into other libraries, or match nothing, by owner:
+
+```sh
+jq -r '.components[] | .owner as $owner | .name as $name
+  | (.proguardRules // [])[] | (.flags // [])[]
+  | select(.scope == "CROSS_DEPENDENCY" or .scope == "NO_MATCH")
+  | [($owner // "(no owner)"), $name, .scope, .directive, ((.targets // []) | join(", "))] | @tsv' report.json | sort
+```
+
+A third-party library with a bad rule isn't yours to fix. Drop its rules with `ignoreFrom` (see
+above), keep the ones you need, and revisit when it ships a fix.
+
+
+Comparing two builds
+--------------------
+
+Ruler measures one build. To see what changed between two, use `ruler-diff`, a small separate tool
+that reads two `report.json` files:
+
+```
+$ java -jar ruler-diff-<version>.jar old/report.json new/report.json
+com.example release  1.0 → 1.1
+
+Download  12.30 MB → 12.50 MB  +200.0 KB (+1.6%)
+Install   25.00 MB → 25.40 MB  +400.0 KB (+1.6%)
+
+Components (download size)
+  +120.0 KB  androidx.core:core  1.3.2 → 1.5.0
+   -30.0 KB  com.example:old-lib 1.0  (gone)
+  (4 more under 1.0 KB hidden)
+
+Owners (download size)
+  +170.0 KB  core-team
+
+ProGuard rules
+  new   :lib  cross dependency  -keep class com.example.** { *; } (reaches com.example:core)
+```
+
+It's on Maven Central as `net.kibotu:ruler-diff`, as a runnable jar. Components are the same one across
+versions, so a version bump shows up as a change and not as one gone and one new. Pass `--min-delta 0`
+to see every change; the default hides anything under 1 KB. It always exits 0 when it could read both
+reports, so what to do with the result (post it on a pull request, fail a check) is up to you.
 
 
 Ownership
@@ -378,7 +437,10 @@ Building
 
 ```sh
 ./gradlew :ruler:build                 # Build and test the plugin.
+./gradlew :ruler-diff:build            # Build and test ruler-diff.
+./gradlew :ruler:dumpReportSchema      # After an intended, additive change to report.json.
 ./gradlew -p sample check              # Analyze the sample app end to end.
+./gradlew -p sample check -PagpVersion=9.0.1   # ...with another AGP.
 ./gradlew :ruler:publishToMavenLocal   # Install into ~/.m2 for use in other projects.
 ```
 

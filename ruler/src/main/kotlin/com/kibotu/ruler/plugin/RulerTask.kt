@@ -56,6 +56,10 @@ abstract class RulerTask : DefaultTask() {
     @get:PathSensitive(PathSensitivity.NAME_ONLY)
     abstract val appRuleFiles: ListProperty<RegularFile>
 
+    /** Whether to analyse ProGuard rules. The plugin hands the task no rule files when this is off. */
+    @get:Input
+    abstract val proguardAnalysis: Property<Boolean>
+
     @get:Input
     abstract val projectPath: Property<String>
 
@@ -138,10 +142,11 @@ abstract class RulerTask : DefaultTask() {
                 defaultOwner = defaultOwner.get(),
                 omitFileBreakdown = omitFileBreakdown.get(),
                 verificationConfig = verificationConfig.get(),
+                proguardAnalysis = proguardAnalysis.get(),
             ),
             dependencyEntries = dependencyEntries.get().values.flatten(),
             proguardRules = proguardRules(),
-            archiveClasses = ProguardRuleExtractor().classesOf(ruleArchives.get()),
+            archiveClasses = if (proguardAnalysis.get()) ProguardRuleExtractor().classesOf(ruleArchives.get()) else emptyMap(),
             mappingFile = mappingFile.asFile.orNull,
             resourceMappingFile = resourceMappingFile.asFile.orNull,
             unstrippedNativeFiles = unstrippedNativeFiles.get().map(RegularFile::getAsFile),
@@ -152,6 +157,7 @@ abstract class RulerTask : DefaultTask() {
     }
 
     private fun proguardRules(): Map<String, List<ProguardRuleFile>> {
+        if (!proguardAnalysis.get()) return emptyMap()
         val extractor = ProguardRuleExtractor()
         val dependencies = extractor.parse(ruleArchives.get())
         val modules = mappingFile.asFile.orNull?.let(KeepRadiusParser::nextTo)

@@ -20,7 +20,15 @@ open class RulerExtension(objects: ObjectFactory) {
     val unstrippedNativeFiles: ListProperty<RegularFile> = objects.listProperty(RegularFile::class.java)
     val bloatyPath: Property<String> = objects.property(String::class.java)
 
+    /**
+     * Whether to read the ProGuard/R8 rules that dependencies ship and report what they cost the app.
+     * Off, Ruler does not collect the rule files at all, so the task is cheaper and its report has no
+     * ProGuard tab and no ProGuard keys.
+     */
+    val proguardAnalysis: Property<Boolean> = objects.property(Boolean::class.java)
+
     init {
+        proguardAnalysis.convention(true)
         defaultOwner.convention("")
         omitFileBreakdown.convention(false)
         unstrippedNativeFiles.set(emptyList())

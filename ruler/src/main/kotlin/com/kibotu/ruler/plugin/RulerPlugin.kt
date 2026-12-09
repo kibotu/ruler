@@ -32,6 +32,8 @@ class RulerPlugin : Plugin<Project> {
         project.plugins.withId("com.android.application") {
             val androidComponents =
                 project.extensions.getByType(ApplicationAndroidComponentsExtension::class.java)
+            val agp = androidComponents.pluginVersion
+            AgpSupport.warning(AgpSupport.Version(agp.major, agp.minor, agp.micro))?.let(project.logger::warn)
 
             androidComponents.onVariants { variant ->
                 val variantName = variant.name.replaceFirstChar { it.titlecase() }
@@ -44,12 +46,21 @@ class RulerPlugin : Plugin<Project> {
 
                     val entryParser = EntryParser()
                     entryParser.parse(variant.runtimeConfiguration).forEach(task.dependencyEntries::put)
-                    task.ruleArchives.set(entryParser.ruleArchives(variant.runtimeConfiguration))
+                    // With the analysis off, the task is handed no rule files at all: nothing is resolved
+                    // for it, and nothing about the rules goes into its cache key.
+                    task.proguardAnalysis.set(ruler.proguardAnalysis)
+                    task.ruleArchives.set(
+                        ruler.whenAnalysingRules(project, entryParser.ruleArchives(variant.runtimeConfiguration), emptyList()),
+                    )
                     task.ruleArchiveFiles.from(task.ruleArchives.map { archives -> archives.map(RuleArchive::file) })
                     // AGP's default files come out of a task the variant's list carries no dependency
                     // on, and they are not the app's to change, so they are no input at all.
                     task.appRuleFiles.set(
-                        variant.proguardFiles.map { files -> files.filterNot { ProguardRuleExtractor.isAgpDefault(it.asFile) } },
+                        ruler.whenAnalysingRules(
+                            project,
+                            variant.proguardFiles.map { files -> files.filterNot { ProguardRuleExtractor.isAgpDefault(it.asFile) } },
+                            emptyList(),
+                        ),
                     )
 
                     task.projectPath.set(project.path)
@@ -61,7 +72,13 @@ class RulerPlugin : Plugin<Project> {
                     task.bundleFile.set(project.getBundleFile(variant))
                     task.mappingFile.set(project.getMappingFile(variant))
                     task.keepRadiusFile.from(
-                        project.getMappingFile(variant).map { listOf(it.asFile.resolveSibling(KeepRadiusParser.FILE_NAME)) }.orElse(emptyList()),
+                        ruler.whenAnalysingRules(
+                            project,
+                            project.getMappingFile(variant)
+                                .map { listOf(it.asFile.resolveSibling(KeepRadiusParser.FILE_NAME)) }
+                                .orElse(emptyList()),
+                            emptyList(),
+                        ),
                     )
                     task.resourceMappingFile.set(project.getResourceMappingFile(variant))
 
@@ -91,6 +108,9 @@ class RulerPlugin : Plugin<Project> {
             }
         }
     }
+
+    private fun <T : Any> RulerExtension.whenAnalysingRules(project: Project, rules: Provider<T>, none: T): Provider<T> =
+        proguardAnalysis.flatMap { analyse -> if (analyse) rules else project.provider { none } }
 
     /** The analysis is cacheable, so its logs are skipped when it is up to date. This task declares
      *  no outputs, so it always runs and the paths print on every build. */

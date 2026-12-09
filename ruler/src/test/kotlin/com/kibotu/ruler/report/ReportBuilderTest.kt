@@ -244,6 +244,30 @@ class ReportBuilderTest {
     }
 
     @Test
+    fun `without the proguard analysis the report carries nothing about rules`() {
+        val components = mapOf(
+            DependencyComponent(":lib", ComponentType.INTERNAL) to listOf(AppFile("com.example.lib.Api", FileType.CLASS, 10, 20)),
+            DependencyComponent("com.example:core:1.0", ComponentType.EXTERNAL) to listOf(AppFile("com.example.core.Internal", FileType.CLASS, 30, 60)),
+        )
+        val rules = mapOf(
+            ":lib" to listOf(ProguardRuleFile("Consumer rules", "proguard.txt", "-keep class com.example.** { *; }", ruleCount = 1)),
+        )
+        val shipped = mapOf(":lib" to setOf("com.example.lib.Api", "com.example.lib.Gone"))
+
+        val report = builder.build(
+            appInfo, components, emptyMap(), null, omitFileBreakdown = false,
+            proguardRules = rules, archiveClasses = shipped, proguardAnalysis = false,
+        )
+
+        // The sizes are the same as ever. Only what the rules would add is missing.
+        assertThat(report.downloadSize).isEqualTo(40L)
+        assertThat(report.components.mapNotNull { it.proguardRules }).isEmpty()
+        assertThat(report.components.mapNotNull { it.proguardReach }).isEmpty()
+        assertThat(report.components.mapNotNull { it.classSurvival }).isEmpty()
+        assertThat(report.proguardVerifiedByR8).isFalse()
+    }
+
+    @Test
     fun `says how many of a component's classes made it into the app`() {
         val components = mapOf(
             DependencyComponent(":lib", ComponentType.INTERNAL) to listOf(AppFile("com.example.lib.Api", FileType.CLASS, 10, 20)),

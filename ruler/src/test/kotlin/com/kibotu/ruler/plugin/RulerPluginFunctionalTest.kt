@@ -75,6 +75,25 @@ class RulerPluginFunctionalTest {
     }
 
     @Test
+    fun `the proguard analysis is on unless it is switched off`() {
+        writeBuildScript(extra = PRINT_PROGUARD_ANALYSIS)
+        assertThat(analysesRules()).isEqualTo("true")
+
+        writeBuildScript(proguard = "proguardAnalysis.set(false)", extra = PRINT_PROGUARD_ANALYSIS)
+        assertThat(analysesRules()).isEqualTo("false")
+    }
+
+    @Test
+    fun `the proguard analysis can be off with the configuration cache`() {
+        writeBuildScript(proguard = "proguardAnalysis.set(false)")
+
+        run("analyzeDebugBundle", "--dry-run", "--configuration-cache")
+        val second = run("analyzeDebugBundle", "--dry-run", "--configuration-cache")
+
+        assertThat(second.output).contains("Configuration cache entry reused")
+    }
+
+    @Test
     fun `a missing device specification explains itself`() {
         writeBuildScript(deviceSpec = """locale.set("en")""")
 
@@ -91,6 +110,9 @@ class RulerPluginFunctionalTest {
 
         assertThat(output).doesNotContain("analyzeDebugBundle")
     }
+
+    /** What the task of the fixture is told about the rules, through a task that prints it. */
+    private fun analysesRules(): String = run("printProguardAnalysis", "--quiet").output.trim()
 
     private fun run(vararg arguments: String) = runner(*arguments).build()
 
@@ -166,6 +188,8 @@ class RulerPluginFunctionalTest {
                 installSizeThreshold = 1_000_000
             }
         """.trimIndent(),
+        proguard: String = "",
+        extra: String = "",
     ) {
         projectDir.resolve("build.gradle.kts").writeText(
             """
@@ -183,8 +207,20 @@ class RulerPluginFunctionalTest {
             ruler {
                 $deviceSpec
                 $verification
+                $proguard
             }
+            $extra
             """.trimIndent(),
         )
+    }
+
+    private companion object {
+        val PRINT_PROGUARD_ANALYSIS = """
+            tasks.register("printProguardAnalysis") {
+                val analysis = tasks.named("analyzeDebugBundle", com.kibotu.ruler.plugin.RulerTask::class.java)
+                    .flatMap { it.proguardAnalysis }
+                doLast { println(analysis.get()) }
+            }
+        """.trimIndent()
     }
 }

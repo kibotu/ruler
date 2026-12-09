@@ -30,15 +30,20 @@ class ReportBuilder {
         proguardRules: Map<String, List<ProguardRuleFile>> = emptyMap(),
         keepRadiusFile: File? = null,
         archiveClasses: Map<String, Set<String>> = emptyMap(),
+        proguardAnalysis: Boolean = true,
     ): AppReport {
         val allFiles = components.values.flatten()
-        val proguard = ProguardAnalyzer().analyze(
-            files = components.mapKeys { it.key.name },
-            rules = proguardRules,
-            app = appProjectPath,
-            features = features.values.flatten(),
-            keepRadiusFile = keepRadiusFile,
-        )
+        val proguard = if (proguardAnalysis) {
+            ProguardAnalyzer().analyze(
+                files = components.mapKeys { it.key.name },
+                rules = proguardRules,
+                app = appProjectPath,
+                features = features.values.flatten(),
+                keepRadiusFile = keepRadiusFile,
+            )
+        } else {
+            ProguardAnalyzer.Analysis(rules = emptyMap(), reach = emptyMap())
+        }
         return AppReport(
             name = appInfo.applicationId,
             version = appInfo.versionName,
@@ -66,7 +71,7 @@ class ReportBuilder {
                     },
                     proguardRules = proguard.rules[component.name]?.ifEmpty { null },
                     proguardReach = proguard.reach[component.name],
-                    classSurvival = survival(archiveClasses[component.name], files),
+                    classSurvival = survival(archiveClasses[component.name].takeIf { proguardAnalysis }, files),
                 )
             }.sortedWith(largestFirst),
             proguardVerifiedByR8 = proguard.verified,

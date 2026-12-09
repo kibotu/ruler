@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `ruler-diff`, a small tool that shows what changed between two `report.json` files: totals, the components and
+  owners that moved, and the ProGuard rules that came or went. A dependency counts as the same one across versions.
+  `java -jar ruler-diff.jar old.json new.json`, on Maven Central as `net.kibotu:ruler-diff`.
+- `ruler { proguardAnalysis.set(false) }` skips the ProGuard rules. The task reads no rule files, so it has fewer
+  inputs, and the report has no ProGuard tab and no ProGuard keys. It is on by default.
+- Ruler warns once when the Android Gradle plugin is older than 9.0.1, the oldest it is tested with.
+- A README recipe that lists cross-dependency and dead rules by owner with `jq`.
+- `ruler/api/report-schema.txt` describes the shape of `report.json`, and a test compares it with the model. Fields
+  and enum values can be added. Removing or retyping one fails the build, and so does an addition that is not in the
+  file. `./gradlew :ruler:dumpReportSchema` rewrites it.
+
+### Changed
+
+- Ruler is built against Android Gradle plugin 9.5.3 and the Android tools 32.5.3, and CI builds the sample with 9.0.1
+  as well. The AGP version is one entry in `gradle/libs.versions.toml`, and `-PagpVersion=<version>` overrides it
+  for the sample.
+- `report.json` is a contract: it only grows. Changing what a field means counts as breaking, even when its name and
+  type stay.
+
 ### Fixed
 
 - The live sample report names the Ruler version that made it. CI built it without a version, so the footer left it out.
